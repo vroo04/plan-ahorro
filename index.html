@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Plan de Ahorro Semanal | Presupuesto RD$</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js para gráficos limpios y responsivos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Transiciones suaves y estilos personalizados */
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-active {
+      border-bottom: 3px solid #10b981;
+      color: #059669;
+      font-weight: 600;
+    }
+    .dark .tab-active {
+      color: #34d399;
+      border-bottom-color: #34d399;
+    }
+    /* Animación sutil para notificaciones */
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+    /* Ocultar flechas de inputs numéricos */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen pb-20 md:pb-10">
+
+  <!-- Barra Superior -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+          <i class="ph-bold ph-piggy-bank text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">Mi Plan de Ahorro</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Control Semanal • RD$</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Botón de tema oscuro/claro -->
+        <button id="themeToggle" aria-label="Cambiar tema" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i id="themeIcon" class="ph-bold ph-moon text-lg"></i>
+        </button>
+        <!-- Botón Reiniciar Datos -->
+        <button onclick="openResetModal()" title="Restaurar valores iniciales" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition">
+          <i class="ph-bold ph-arrow-counter-clockwise text-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas (Responsiva) -->
+    <nav class="max-w-5xl mx-auto px-4 flex gap-4 sm:gap-8 overflow-x-auto text-sm border-t border-slate-100 dark:border-slate-800/60">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-active py-3 whitespace-nowrap flex items-center gap-1.5 transition">
+        <i class="ph-bold ph-squares-four text-base"></i> Resumen y Sobres
+      </button>
+      <button onclick="switchTab('tracker')" id="tab-tracker" class="py-3 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition">
+        <i class="ph-bold ph-wallet text-base"></i> Mis Cobros y Alcancía
+      </button>
+      <button onclick="switchTab('config')" id="tab-config" class="py-3 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition">
+        <i class="ph-bold ph-sliders-horizontal text-base"></i> Editar Gastos
+      </button>
+      <button onclick="switchTab('charts')" id="tab-charts" class="py-3 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition">
+        <i class="ph-bold ph-chart-line-up text-base"></i> Proyección 12 Meses
+      </button>
+    </nav>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 1: RESUMEN Y DISTRIBUIDOR SEMANAL  -->
+    <!-- ========================================== -->
+    <section id="view-dashboard" class="space-y-6">
+      
+      <!-- Tarjeta Principal Hero: Capacidad de Ahorro -->
+      <div class="rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 text-white p-6 shadow-xl shadow-emerald-900/10 relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center relative z-10">
+          <div class="md:col-span-2 space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-medium backdrop-blur-sm">
+              <i class="ph-fill ph-sparkle text-amber-300"></i>
+              <span>Tasa de ahorro: <strong id="heroSavingsRate">17.0%</strong> de tus ingresos</span>
+            </div>
+            <h2 class="text-sm font-medium text-emerald-100 uppercase tracking-wider pt-1">Ahorro Neto Mensual (Base 4 semanas)</h2>
+            <div class="flex items-baseline gap-3 flex-wrap">
+              <span id="heroMonthlySavings" class="text-4xl sm:text-5xl font-extrabold tracking-tight">RD$ 3,735.00</span>
+              <span class="text-emerald-200 text-sm font-medium">/ mes</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-100/90 max-w-xl pt-1">
+              Con un cobro semanal de <strong id="heroWeeklyIncomeText">RD$ 5,500</strong> (<strong id="heroMonthlyIncomeText">RD$ 22,000</strong>/mes) y gastos totales de <strong id="heroTotalExpensesText">RD$ 18,265</strong>, te quedan libres <strong id="heroWeeklySavingsInline">RD$ 933.75</strong> cada semana.
+            </p>
+          </div>
+
+          <!-- Mini Tarjeta de Acción Rápida -->
+          <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs text-emerald-100">
+              <span>Alcancía acumulada real:</span>
+              <i class="ph-bold ph-vault text-base text-amber-300"></i>
+            </div>
+            <div id="heroRealPiggyBank" class="text-2xl font-bold">RD$ 0.00</div>
+            <button onclick="switchTab('tracker')" class="w-full py-2.5 px-3 rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-sm">
+              <i class="ph-bold ph-plus-circle text-base"></i> Registrar cobro semanal
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Distribuidor Semanal Automático: "¿Qué hacer con mis RD$ 5,500 cada semana?" -->
+      <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <h3 class="text-lg font-bold flex items-center gap-2">
+            <i class="ph-fill ph-envelope-open text-emerald-600 dark:text-emerald-400 text-xl"></i>
+            <span>¿Qué hacer con tus <span id="distWeeklyIncome" class="text-emerald-600 dark:text-emerald-400">RD$ 5,500</span> cada semana?</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Divide tu cobro en estos 3 sobres el mismo día que cobras</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Sobre 1: Gastos de la Semana -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                  Sobre 1 • Uso Inmediato
+                </span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <i class="ph-bold ph-gas-pump text-lg"></i>
+                </div>
+              </div>
+              <h4 class="font-bold text-slate-800 dark:text-slate-100">Gastos de la semana</h4>
+              <div id="envWeeklyAmount" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 my-1.5">
+                RD$ 1,300.00
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                Dinero efectivo para moverte y cubrir tus gastos personales de los próximos 7 días.
+              </p>
+            </div>
+            <div id="envWeeklyBreakdown" class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <!-- Se llena dinámicamente -->
+            </div>
+          </div>
+
+          <!-- Sobre 2: Fondo para Pagos Mensuales -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold">
+                  Sobre 2 • No Tocar
+                </span>
+                <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <i class="ph-bold ph-calendar-check text-lg"></i>
+                </div>
+              </div>
+              <h4 class="font-bold text-slate-800 dark:text-slate-100">Sobre de pagos mensuales</h4>
+              <div id="envMonthlyReserveAmount" class="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 my-1.5">
+                RD$ 3,266.25
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                Al juntar 4 semanas reunirás exactamente <strong id="envMonthlyTotalNeeded">RD$ 13,065.00</strong> para pagar tus cuentas del mes sin apuros.
+              </p>
+            </div>
+            <div id="envMonthlyBreakdown" class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <!-- Se llena dinámicamente -->
+            </div>
+          </div>
+
+          <!-- Sobre 3: Ahorro Fijo Intocable -->
+          <div class="bg-white dark:bg-slate-900 border-2 border-emerald-500/40 dark:border-emerald-500/30 rounded-2xl p-5 shadow-sm flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                  Sobre 3 • Tu Futuro
+                </span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i class="ph-bold ph-piggy-bank text-lg"></i>
+                </div>
+              </div>
+              <h4 class="font-bold text-slate-800 dark:text-slate-100">Ahorro fijo intocable</h4>
+              <div id="envSavingsAmount" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 my-1.5">
+                RD$ 933.75
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                Transfiérelo a una cuenta aparte apenas cobres. Equivale a <strong id="envSavingsMonthly">RD$ 3,735.00</strong> cada mes.
+              </p>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                <span>En 6 meses:</span>
+                <strong id="envSavings6M" class="text-emerald-600 dark:text-emerald-400">RD$ 22,410.00</strong>
+              </div>
+              <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                <span>En 12 meses:</span>
+                <strong id="envSavings12M" class="text-emerald-600 dark:text-emerald-400">RD$ 44,820.00</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nota Informativa: El Truco del Mes de 5 Semanas -->
+      <div class="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">
+          <i class="ph-fill ph-calendar-plus text-xl"></i>
+        </div>
+        <div class="space-y-1">
+          <h4 class="font-bold text-sm sm:text-base text-indigo-950 dark:text-indigo-200">El secreto de los meses con 5 semanas (4 veces al año)</h4>
+          <p class="text-xs sm:text-sm text-indigo-900/80 dark:text-indigo-300/90 leading-relaxed">
+            Como tus pagos mensuales (pasola, comida, internet, aceite) se cubren completos con <strong>4 semanas</strong>, cada vez que un mes tenga <strong>5 días de cobro</strong> solo tendrás que descontar tus gastos de esa semana (<span id="fifthWeekExpenseNote" class="font-semibold">RD$ 1,300</span>). ¡Los <strong id="fifthWeekBonusNote" class="underline">RD$ 4,200.00</strong> restantes son ganancia pura que puedes mandar directo a tu ahorro!
+          </p>
+        </div>
+      </div>
+
+      <!-- Gráfico de Distribución de Gastos + Resumen Tabla -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col items-center justify-center">
+          <h4 class="font-bold text-sm w-full mb-4 flex items-center gap-2">
+            <i class="ph-bold ph-chart-pie-slice text-emerald-500"></i> Distribución de tus RD$ <span id="chartTotalIncomeLabel">22,000</span>
+          </h4>
+          <div class="w-full max-w-[240px] aspect-square relative">
+            <canvas id="expenseDonutChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="font-bold text-sm sm:text-base">Desglose Mensual Completo</h4>
+            <button onclick="switchTab('config')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+              <i class="ph-bold ph-pencil-simple"></i> Modificar montos
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                  <th class="pb-2.5 font-semibold">Concepto</th>
+                  <th class="pb-2.5 font-semibold">Frecuencia</th>
+                  <th class="pb-2.5 font-semibold text-right">Aparte Semanal</th>
+                  <th class="pb-2.5 font-semibold text-right">Total Mensual</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                <!-- Filas dinámicas -->
+              </tbody>
+              <tfoot class="border-t-2 border-slate-200 dark:border-slate-700 font-bold">
+                <tr>
+                  <td colspan="2" class="pt-3">Total Gastos</td>
+                  <td id="tableTotalWeekly" class="pt-3 text-right text-slate-700 dark:text-slate-200">RD$ 4,566.25</td>
+                  <td id="tableTotalMonthly" class="pt-3 text-right text-slate-700 dark:text-slate-200">RD$ 18,265.00</td>
+                </tr>
+                <tr class="text-emerald-600 dark:text-emerald-400">
+                  <td colspan="2" class="pt-2">Ahorro Neto Disponible</td>
+                  <td id="tableSavingsWeekly" class="pt-2 text-right">RD$ 933.75</td>
+                  <td id="tableSavingsMonthly" class="pt-2 text-right">RD$ 3,735.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 2: REGISTRO DE COBROS Y ALCANCÍA   -->
+    <!-- ========================================== -->
+    <section id="view-tracker" class="hidden space-y-6">
+      
+      <!-- Saldos Reales Acumulados -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Saldo Alcancía Real -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Alcancía de Ahorro Real</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <i class="ph-fill ph-piggy-bank text-xl"></i>
+            </span>
+          </div>
+          <div id="trackerSavingsBalance" class="text-3xl font-extrabold mt-2 text-slate-900 dark:text-white">RD$ 0.00</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Total acumulado de <strong id="trackerWeeksCount">0</strong> semanas registradas.
+          </p>
+        </div>
+
+        <!-- Fondo Acumulado para Pagos del Mes -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">Sobre de Pagos Mensuales</span>
+            <span class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <i class="ph-fill ph-wallet text-xl"></i>
+            </span>
+          </div>
+          <div id="trackerMonthlyFundBalance" class="text-3xl font-extrabold mt-2 text-slate-900 dark:text-white">RD$ 0.00</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Disponible en tu sobre para pagar pasola, comida, internet y aceite.
+          </p>
+        </div>
+      </div>
+
+      <!-- Barra de Progreso hacia Meta de Ahorro -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base flex items-center gap-2">
+              <i class="ph-fill ph-trophy text-amber-500 text-lg"></i> Meta de Ahorro
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Elige una meta o escribe el monto que quieres alcanzar</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setGoalPreset('6m')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition">
+              6 Meses (<span id="preset6mLabel">RD$ 22,410</span>)
+            </button>
+            <button onclick="setGoalPreset('12m')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition">
+              12 Meses (<span id="preset12mLabel">RD$ 44,820</span>)
+            </button>
+            <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg px-2.5 py-1">
+              <span class="text-xs text-slate-500 mr-1">RD$</span>
+              <input type="number" id="customGoalInput" onchange="updateCustomGoal(this.value)" class="w-24 bg-transparent text-xs font-bold focus:outline-none" placeholder="Meta..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-semibold">
+            <span id="goalProgressText">RD$ 0 de RD$ 22,410</span>
+            <span id="goalPercentText" class="text-emerald-600 dark:text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="goalProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel de Registro de Cobro Semanal -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base">Registrar Cobro de Esta Semana</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Marca cada sobre a medida que separes tu dinero y guarda el registro</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 self-start">
+            Cobro: <span id="regIncomeBadge">RD$ 5,500.00</span>
+          </span>
+        </div>
+
+        <!-- Checkboxes de verificación -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition select-none">
+            <input type="checkbox" id="chkWeekly" checked class="mt-1 w-4 h-4 accent-amber-500 rounded">
+            <div class="text-xs">
+              <span class="font-bold block text-slate-800 dark:text-slate-100">1. Gastos de semana</span>
+              <span id="chkWeeklyAmt" class="text-amber-600 dark:text-amber-400 font-semibold">RD$ 1,300.00</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition select-none">
+            <input type="checkbox" id="chkMonthly" checked class="mt-1 w-4 h-4 accent-blue-600 rounded">
+            <div class="text-xs">
+              <span class="font-bold block text-slate-800 dark:text-slate-100">2. Sobre mensual</span>
+              <span id="chkMonthlyAmt" class="text-blue-600 dark:text-blue-400 font-semibold">RD$ 3,266.25</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition select-none">
+            <input type="checkbox" id="chkSavings" checked class="mt-1 w-4 h-4 accent-emerald-600 rounded">
+            <div class="text-xs">
+              <span class="font-bold block text-slate-800 dark:text-slate-100">3. Ahorro fijo</span>
+              <span id="chkSavingsAmt" class="text-emerald-600 dark:text-emerald-400 font-semibold">RD$ 933.75</span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Botones de Registro: Semana Normal vs Semana 5 Extra -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button onclick="registerWeek(false)" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <i class="ph-bold ph-check-circle text-lg"></i> Registrar Semana Normal (+<span id="btnNormalSave">RD$ 933.75</span>)
+          </button>
+
+          <button onclick="registerWeek(true)" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+            <i class="ph-bold ph-star text-lg text-amber-300"></i> Registrar Semana 5 Extra (+<span id="btnExtraSave">RD$ 4,200.00</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Control de Pagos Mensuales (Descontar del sobre mensual al pagar) -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base">Pagar Cuentas del Mes</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Cuando pagues la pasola, comida o internet, márcalo aquí para descontarlo de tu sobre mensual</p>
+          </div>
+          <button onclick="resetMonthlyBillsStatus()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline self-start">
+            Iniciar nuevo mes (desmarcar todo)
+          </button>
+        </div>
+
+        <div id="monthlyBillsChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <!-- Se llena dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Historial de Semanas Registradas -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base">Historial de Cobros Registrados</h3>
+          <span id="historyCountBadge" class="text-xs text-slate-500">0 registros</span>
+        </div>
+        <div id="historyList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
+          <p class="text-xs text-slate-500 py-6 text-center">Aún no has registrado ningún cobro semanal. ¡Usa los botones de arriba cuando cobres!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 3: CONFIGURACIÓN EDITABLE          -->
+    <!-- ========================================== -->
+    <section id="view-config" class="hidden space-y-6">
+      
+      <!-- Ingreso Semanal -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+        <h3 class="font-bold text-base mb-1">Tu Ingreso Semanal</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Si te aumentan el sueldo o haces horas extras fijas, edítalo aquí y todo se recalculará solo.</p>
+        
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div class="relative flex-1 max-w-xs">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400">RD$</span>
+            <input type="number" id="inputWeeklyIncome" value="5500" oninput="handleIncomeChange(this.value)" class="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/70 px-4 py-3 rounded-xl">
+            Ingreso mensual base (4 semanas): <strong id="configMonthlyCalc" class="text-emerald-600 dark:text-emerald-400">RD$ 22,000.00</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Gastos Semanales -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base text-amber-600 dark:text-amber-400">Gastos Semanales</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Lo que gastas todas las semanas</p>
+            </div>
+            <span id="configWeeklyTotalBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300">RD$ 1,300/sem</span>
+          </div>
+
+          <div id="weeklyExpensesEditor" class="space-y-2.5">
+            <!-- Lista editable -->
+          </div>
+
+          <!-- Formulario agregar gasto semanal -->
+          <form onsubmit="addExpense(event, 'weekly')" class="pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+            <input type="text" id="newWeeklyName" placeholder="Ej: Merienda..." required class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <input type="number" id="newWeeklyAmount" placeholder="RD$" min="1" required class="w-24 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition shrink-0">
+              + Agregar
+            </button>
+          </form>
+        </div>
+
+        <!-- Gastos Mensuales -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base text-blue-600 dark:text-blue-400">Gastos Mensuales</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Se dividen entre 4 para apartarlos cada semana</p>
+            </div>
+            <span id="configMonthlyTotalBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">RD$ 13,065/mes</span>
+          </div>
+
+          <div id="monthlyExpensesEditor" class="space-y-2.5">
+            <!-- Lista editable -->
+          </div>
+
+          <!-- Formulario agregar gasto mensual -->
+          <form onsubmit="addExpense(event, 'monthly')" class="pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+            <input type="text" id="newMonthlyName" placeholder="Ej: Celular..." required class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="number" id="newMonthlyAmount" placeholder="RD$" min="1" required class="w-24 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shrink-0">
+              + Agregar
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 4: PROYECCIÓN A 12 MESES           -->
+    <!-- ========================================== -->
+    <section id="view-charts" class="hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base sm:text-lg">Crecimiento de tu Ahorro en 12 Meses</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Comparación entre ahorro normal (4 semanas/mes) vs. incluyendo los 4 meses del año que traen 5 semanas</p>
+          </div>
+        </div>
+
+        <div class="w-full h-72 sm:h-80">
+          <canvas id="projectionLineChart"></canvas>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50">
+            <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Escenario Base (48 semanas)</span>
+            <div id="projBase12M" class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">RD$ 44,820.00</div>
+            <p class="text-xs text-emerald-800/80 dark:text-emerald-300/80 mt-1">Guardando tu cuota fija todas las semanas sin fallar.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/50">
+            <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Escenario Súper Ahorro (52 semanas reales del año)</span>
+            <div id="projBonus12M" class="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 mt-1">RD$ 61,620.00</div>
+            <p class="text-xs text-indigo-800/80 dark:text-indigo-300/80 mt-1">Sumando los excedentes de los 4 meses que traen 5 cobros.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Personalizado de Confirmación de Reinicio (Sin usar alert/confirm) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+        <i class="ph-bold ph-warning text-2xl"></i>
+      </div>
+      <div class="text-center space-y-1.5">
+        <h3 class="font-bold text-lg">¿Restaurar plan inicial?</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Se volverán a cargar los valores originales (RD$ 5,500 semanal, pasola RD$ 7,400, comida RD$ 4,000, etc.) y se reiniciará el historial.</p>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          Cancelar
+        </button>
+        <button onclick="confirmResetData()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition">
+          Sí, restaurar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // ESTADO INICIAL Y CONFIGURACIÓN POR DEFECTO (Basado en tus datos reales)
+    // =========================================================================
+    const STORAGE_KEY = 'plan_ahorro_pasola_rd_v1';
+
+    const DEFAULT_STATE = {
+      weeklyIncome: 5500,
+      weeklyExpenses: [
+        { id: 'w1', name: 'Gasolina', amount: 400 },
+        { id: 'w2', name: 'Recortada', amount: 400 },
+        { id: 'w3', name: 'Para mí (gustos)', amount: 500 }
+      ],
+      monthlyExpenses: [
+        { id: 'm1', name: 'Pago de la pasola', amount: 7400, paidThisMonth: false },
+        { id: 'm2', name: 'Comida mensual', amount: 4000, paidThisMonth: false },
+        { id: 'm3', name: 'Internet', amount: 1265, paidThisMonth: false },
+        { id: 'm4', name: 'Aceite de la pasola', amount: 400, paidThisMonth: false }
+      ],
+      tracker: {
+        realSavingsBalance: 0,
+        monthlyFundBalance: 0,
+        goalAmount: 22410,
+        history: []
+      },
+      darkMode: false
+    };
+
+    let state = loadState();
+    let donutChart = null;
+    let lineChart = null;
+
+    // Cargar estado desde localStorage con manejo de errores
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...DEFAULT_STATE, ...parsed, tracker: { ...DEFAULT_STATE.tracker, ...(parsed.tracker || {}) } };
+        }
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Error guardando en localStorage:', e);
+      }
+    }
+
+    // Formateador de moneda dominicana (RD$)
+    function formatRD(num) {
+      return 'RD$ ' + Number(num || 0).toLocaleString('es-DO', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatRDShort(num) {
+      return 'RD$ ' + Math.round(Number(num || 0)).toLocaleString('es-DO');
+    }
+
+    // =========================================================================
+    // CÁLCULOS FINANCIEROS PRINCIPALES
+    // =========================================================================
+    function calculateMetrics() {
+      const weeklyIncome = Number(state.weeklyIncome) || 0;
+      const monthlyIncome = weeklyIncome * 4;
+
+      const totalWeeklyExpenses = state.weeklyExpenses.reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+      const totalWeeklyExpensesMonthly = totalWeeklyExpenses * 4;
+
+      const totalMonthlyExpenses = state.monthlyExpenses.reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+      const weeklyReserveForMonthly = totalMonthlyExpenses / 4;
+
+      const totalMonthlyExpensesAll = totalWeeklyExpensesMonthly + totalMonthlyExpenses;
+      const monthlySavings = monthlyIncome - totalMonthlyExpensesAll;
+      const weeklySavings = monthlySavings / 4;
+      const savingsRate = monthlyIncome > 0 ? ((monthlySavings / monthlyIncome) * 100) : 0;
+
+      // Excedente libre en un mes de 5 semanas (ingreso semanal - gastos semanales inmediatos)
+      const fifthWeekBonus = weeklyIncome - totalWeeklyExpenses;
+
+      return {
+        weeklyIncome,
+        monthlyIncome,
+        totalWeeklyExpenses,
+        totalWeeklyExpensesMonthly,
+        totalMonthlyExpenses,
+        weeklyReserveForMonthly,
+        totalMonthlyExpensesAll,
+        monthlySavings,
+        weeklySavings,
+        savingsRate,
+        fifthWeekBonus
+      };
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LA INTERFAZ
+    // =========================================================================
+    function renderAll() {
+      const m = calculateMetrics();
+
+      // 1. Hero Card
+      document.getElementById('heroSavingsRate').textContent = `${m.savingsRate.toFixed(1)}%`;
+      document.getElementById('heroMonthlySavings').textContent = formatRD(m.monthlySavings);
+      document.getElementById('heroWeeklyIncomeText').textContent = formatRDShort(m.weeklyIncome);
+      document.getElementById('heroMonthlyIncomeText').textContent = formatRDShort(m.monthlyIncome);
+      document.getElementById('heroTotalExpensesText').textContent = formatRDShort(m.totalMonthlyExpensesAll);
+      document.getElementById('heroWeeklySavingsInline').textContent = formatRD(m.weeklySavings);
+      document.getElementById('heroRealPiggyBank').textContent = formatRD(state.tracker.realSavingsBalance);
+
+      // Color alerta si el ahorro es negativo
+      const heroSavingsEl = document.getElementById('heroMonthlySavings');
+      if (m.monthlySavings < 0) {
+        heroSavingsEl.classList.add('text-rose-200');
+      } else {
+        heroSavingsEl.classList.remove('text-rose-200');
+      }
+
+      // 2. Distribuidor Semanal (3 Sobres)
+      document.getElementById('distWeeklyIncome').textContent = formatRDShort(m.weeklyIncome);
+      document.getElementById('envWeeklyAmount').textContent = formatRD(m.totalWeeklyExpenses);
+      document.getElementById('envMonthlyReserveAmount').textContent = formatRD(m.weeklyReserveForMonthly);
+      document.getElementById('envMonthlyTotalNeeded').textContent = formatRD(m.totalMonthlyExpenses);
+      document.getElementById('envSavingsAmount').textContent = formatRD(m.weeklySavings);
+      document.getElementById('envSavingsMonthly').textContent = formatRD(m.monthlySavings);
+      document.getElementById('envSavings6M').textContent = formatRD(Math.max(0, m.monthlySavings * 6));
+      document.getElementById('envSavings12M').textContent = formatRD(Math.max(0, m.monthlySavings * 12));
+
+      // Desglose Sobre 1
+      const envWeeklyList = document.getElementById('envWeeklyBreakdown');
+      envWeeklyList.innerHTML = state.weeklyExpenses.map(item => `
+        <div class="flex justify-between">
+          <span>${escapeHtml(item.name)}</span>
+          <span class="font-semibold">${formatRDShort(item.amount)}</span>
+        </div>
+      `).join('');
+
+      // Desglose Sobre 2
+      const envMonthlyList = document.getElementById('envMonthlyBreakdown');
+      envMonthlyList.innerHTML = state.monthlyExpenses.map(item => `
+        <div class="flex justify-between">
+          <span>${escapeHtml(item.name)} <span class="text-[10px] text-slate-400">(${formatRDShort(item.amount)}/mes)</span></span>
+          <span class="font-semibold">${formatRD(item.amount / 4)}</span>
+        </div>
+      `).join('');
+
+      // Nota Semana 5
+      document.getElementById('fifthWeekExpenseNote').textContent = formatRDShort(m.totalWeeklyExpenses);
+      document.getElementById('fifthWeekBonusNote').textContent = formatRD(Math.max(0, m.fifthWeekBonus));
+
+      // 3. Tabla Resumen
+      document.getElementById('chartTotalIncomeLabel').textContent = Math.round(m.monthlyIncome).toLocaleString('es-DO');
+      const tbody = document.getElementById('summaryTableBody');
+      let rowsHtml = '';
+
+      state.monthlyExpenses.forEach(item => {
+        rowsHtml += `
+          <tr>
+            <td class="py-2.5 font-medium">${escapeHtml(item.name)}</td>
+            <td class="py-2.5"><span class="px-2 py-0.5 rounded text-[11px] bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">Mensual</span></td>
+            <td class="py-2.5 text-right text-slate-500 dark:text-slate-400">${formatRD(item.amount / 4)}</td>
+            <td class="py-2.5 text-right font-semibold">${formatRD(item.amount)}</td>
+          </tr>
+        `;
+      });
+
+      state.weeklyExpenses.forEach(item => {
+        rowsHtml += `
+          <tr>
+            <td class="py-2.5 font-medium">${escapeHtml(item.name)}</td>
+            <td class="py-2.5"><span class="px-2 py-0.5 rounded text-[11px] bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400">Semanal</span></td>
+            <td class="py-2.5 text-right text-slate-500 dark:text-slate-400">${formatRD(item.amount)}</td>
+            <td class="py-2.5 text-right font-semibold">${formatRD(item.amount * 4)}</td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = rowsHtml;
+      document.getElementById('tableTotalWeekly').textContent = formatRD(m.totalWeeklyExpenses + m.weeklyReserveForMonthly);
+      document.getElementById('tableTotalMonthly').textContent = formatRD(m.totalMonthlyExpensesAll);
+      document.getElementById('tableSavingsWeekly').textContent = formatRD(m.weeklySavings);
+      document.getElementById('tableSavingsMonthly').textContent = formatRD(m.monthlySavings);
+
+      // 4. Sección Tracker / Alcancía
+      document.getElementById('trackerSavingsBalance').textContent = formatRD(state.tracker.realSavingsBalance);
+      document.getElementById('trackerWeeksCount').textContent = state.tracker.history.length;
+      document.getElementById('trackerMonthlyFundBalance').textContent = formatRD(state.tracker.monthlyFundBalance);
+
+      document.getElementById('regIncomeBadge').textContent = formatRD(m.weeklyIncome);
+      document.getElementById('chkWeeklyAmt').textContent = formatRD(m.totalWeeklyExpenses);
+      document.getElementById('chkMonthlyAmt').textContent = formatRD(m.weeklyReserveForMonthly);
+      document.getElementById('chkSavingsAmt').textContent = formatRD(m.weeklySavings);
+      document.getElementById('btnNormalSave').textContent = formatRD(Math.max(0, m.weeklySavings));
+      document.getElementById('btnExtraSave').textContent = formatRD(Math.max(0, m.fifthWeekBonus));
+
+      // Presets de meta
+      const goal6m = Math.max(1000, Math.round(m.monthlySavings * 6));
+      const goal12m = Math.max(2000, Math.round(m.monthlySavings * 12));
+      document.getElementById('preset6mLabel').textContent = formatRDShort(goal6m);
+      document.getElementById('preset12mLabel').textContent = formatRDShort(goal12m);
+      document.getElementById('customGoalInput').value = state.tracker.goalAmount;
+
+      const currentGoal = Math.max(1, Number(state.tracker.goalAmount) || goal6m);
+      const pct = Math.min(100, Math.max(0, (state.tracker.realSavingsBalance / currentGoal) * 100));
+      document.getElementById('goalProgressText').textContent = `${formatRDShort(state.tracker.realSavingsBalance)} de ${formatRDShort(currentGoal)}`;
+      document.getElementById('goalPercentText').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('goalProgressBar').style.width = `${pct}%`;
+
+      renderMonthlyBillsChecklist();
+      renderHistoryList();
+
+      // 5. Sección Configuración
+      document.getElementById('inputWeeklyIncome').value = m.weeklyIncome;
+      document.getElementById('configMonthlyCalc').textContent = formatRD(m.monthlyIncome);
+      document.getElementById('configWeeklyTotalBadge').textContent = `${formatRDShort(m.totalWeeklyExpenses)}/sem`;
+      document.getElementById('configMonthlyTotalBadge').textContent = `${formatRDShort(m.totalMonthlyExpenses)}/mes`;
+      renderConfigEditors();
+
+      // 6. Proyecciones Textos
+      const base12 = Math.max(0, m.monthlySavings * 12);
+      const bonus12 = base12 + Math.max(0, m.fifthWeekBonus * 4);
+      document.getElementById('projBase12M').textContent = formatRD(base12);
+      document.getElementById('projBonus12M').textContent = formatRD(bonus12);
+
+      // 7. Actualizar Gráficos
+      updateCharts(m);
+    }
+
+    // =========================================================================
+    // FUNCIONES DE TRACKER (REGISTRO DE SEMANAS Y PAGOS MENSUALES)
+    // =========================================================================
+    function registerWeek(isFifthWeek) {
+      const m = calculateMetrics();
+      const chkWeekly = document.getElementById('chkWeekly').checked;
+      const chkMonthly = document.getElementById('chkMonthly').checked;
+      const chkSavings = document.getElementById('chkSavings').checked;
+
+      let addedToSavings = 0;
+      let addedToMonthlyFund = 0;
+      let label = '';
+
+      if (isFifthWeek) {
+        // En semana 5, el sobre mensual ya está cubierto; el excedente libre va al ahorro
+        addedToSavings = chkSavings ? Math.max(0, m.fifthWeekBonus) : 0;
+        label = 'Semana 5 (Extra del mes)';
+      } else {
+        addedToSavings = chkSavings ? Math.max(0, m.weeklySavings) : 0;
+        addedToMonthlyFund = chkMonthly ? m.weeklyReserveForMonthly : 0;
+        label = 'Cobro Semanal Regular';
+      }
+
+      state.tracker.realSavingsBalance += addedToSavings;
+      state.tracker.monthlyFundBalance += addedToMonthlyFund;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('es-DO', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      state.tracker.history.unshift({
+        id: Date.now(),
+        date: dateStr,
+        label,
+        isFifthWeek,
+        savedAmount: addedToSavings,
+        monthlyFundAdded: addedToMonthlyFund,
+        weeklySpent: chkWeekly ? m.totalWeeklyExpenses : 0
+      });
+
+      saveState();
+      renderAll();
+      showToast(`¡Registrado! +${formatRD(addedToSavings)} sumados a tu alcancía.`);
+    }
+
+    function deleteHistoryItem(id) {
+      const idx = state.tracker.history.findIndex(item => item.id === id);
+      if (idx === -1) return;
+      const item = state.tracker.history[idx];
+      state.tracker.realSavingsBalance = Math.max(0, state.tracker.realSavingsBalance - item.savedAmount);
+      state.tracker.monthlyFundBalance = Math.max(0, state.tracker.monthlyFundBalance - item.monthlyFundAdded);
+      state.tracker.history.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast('Registro eliminado y saldos ajustados.');
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyList');
+      const countBadge = document.getElementById('historyCountBadge');
+      countBadge.textContent = `${state.tracker.history.length} registro${state.tracker.history.length === 1 ? '' : 's'}`;
+
+      if (state.tracker.history.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 py-6 text-center">Aún no has registrado ningún cobro semanal. ¡Usa los botones de arriba cuando cobres!</p>`;
+        return;
+      }
+
+      container.innerHTML = state.tracker.history.map(item => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg ${item.isFifthWeek ? 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400' : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400'} flex items-center justify-center shrink-0">
+              <i class="ph-bold ${item.isFifthWeek ? 'ph-star' : 'ph-check'}"></i>
+            </div>
+            <div>
+              <p class="text-xs sm:text-sm font-bold">${escapeHtml(item.label)}</p>
+              <p class="text-[11px] text-slate-500">${item.date} • Sobre mensual: +${formatRDShort(item.monthlyFundAdded)}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400">+${formatRD(item.savedAmount)}</span>
+            <button onclick="deleteHistoryItem(${item.id})" title="Eliminar registro" class="text-slate-400 hover:text-rose-500 transition p-1">
+              <i class="ph-bold ph-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMonthlyBillsChecklist() {
+      const container = document.getElementById('monthlyBillsChecklist');
+      container.innerHTML = state.monthlyExpenses.map(bill => `
+        <div onclick="toggleMonthlyBillPaid('${bill.id}')" class="p-3.5 rounded-xl border ${bill.paidThisMonth ? 'border-emerald-500/50 bg-emerald-50/50 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40'} cursor-pointer transition flex items-center justify-between select-none">
+          <div class="flex items-center gap-3">
+            <div class="w-5 h-5 rounded-md flex items-center justify-center ${bill.paidThisMonth ? 'bg-emerald-500 text-white' : 'border-2 border-slate-300 dark:border-slate-600'}">
+              ${bill.paidThisMonth ? '<i class="ph-bold ph-check text-xs"></i>' : ''}
+            </div>
+            <div>
+              <p class="text-xs sm:text-sm font-bold ${bill.paidThisMonth ? 'line-through text-slate-400' : ''}">${escapeHtml(bill.name)}</p>
+              <p class="text-[11px] text-slate-500">${bill.paidThisMonth ? 'Pagado (descontado del sobre)' : 'Pendiente de pago'}</p>
+            </div>
+          </div>
+          <span class="text-xs sm:text-sm font-bold ${bill.paidThisMonth ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}">
+            ${formatRDShort(bill.amount)}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function toggleMonthlyBillPaid(id) {
+      const bill = state.monthlyExpenses.find(b => b.id === id);
+      if (!bill) return;
+      bill.paidThisMonth = !bill.paidThisMonth;
+      if (bill.paidThisMonth) {
+        state.tracker.monthlyFundBalance = Math.max(0, state.tracker.monthlyFundBalance - Number(bill.amount));
+        showToast(`Pagado: ${bill.name} (-${formatRDShort(bill.amount)} del sobre mensual).`);
+      } else {
+        state.tracker.monthlyFundBalance += Number(bill.amount);
+        showToast(`Pago revertido: ${bill.name}.`);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function resetMonthlyBillsStatus() {
+      state.monthlyExpenses.forEach(b => b.paidThisMonth = false);
+      saveState();
+      renderAll();
+      showToast('Cuentas mensuales listas para un nuevo mes.');
+    }
+
+    function setGoalPreset(type) {
+      const m = calculateMetrics();
+      const val = type === '6m' ? Math.round(m.monthlySavings * 6) : Math.round(m.monthlySavings * 12);
+      state.tracker.goalAmount = Math.max(1000, val);
+      saveState();
+      renderAll();
+    }
+
+    function updateCustomGoal(val) {
+      const num = Number(val);
+      if (num > 0) {
+        state.tracker.goalAmount = num;
+        saveState();
+        renderAll();
+      }
+    }
+
+    // =========================================================================
+    // FUNCIONES DE EDICIÓN DE INGRESOS Y GASTOS
+    // =========================================================================
+    function handleIncomeChange(val) {
+      state.weeklyIncome = Math.max(0, Number(val) || 0);
+      saveState();
+      renderAll();
+    }
+
+    function renderConfigEditors() {
+      const weeklyContainer = document.getElementById('weeklyExpensesEditor');
+      weeklyContainer.innerHTML = state.weeklyExpenses.map(item => `
+        <div class="flex items-center gap-2">
+          <input type="text" value="${escapeHtml(item.name)}" onchange="updateExpenseField('weekly', '${item.id}', 'name', this.value)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <div class="relative w-28">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">RD$</span>
+            <input type="number" value="${item.amount}" oninput="updateExpenseField('weekly', '${item.id}', 'amount', this.value)" class="w-full pl-9 pr-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <button onclick="removeExpense('weekly', '${item.id}')" title="Eliminar" class="p-2 text-slate-400 hover:text-rose-500 transition">
+            <i class="ph-bold ph-trash"></i>
+          </button>
+        </div>
+      `).join('');
+
+      const monthlyContainer = document.getElementById('monthlyExpensesEditor');
+      monthlyContainer.innerHTML = state.monthlyExpenses.map(item => `
+        <div class="flex items-center gap-2">
+          <input type="text" value="${escapeHtml(item.name)}" onchange="updateExpenseField('monthly', '${item.id}', 'name', this.value)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="relative w-28">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">RD$</span>
+            <input type="number" value="${item.amount}" oninput="updateExpenseField('monthly', '${item.id}', 'amount', this.value)" class="w-full pl-9 pr-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <button onclick="removeExpense('monthly', '${item.id}')" title="Eliminar" class="p-2 text-slate-400 hover:text-rose-500 transition">
+            <i class="ph-bold ph-trash"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function updateExpenseField(type, id, field, value) {
+      const list = type === 'weekly' ? state.weeklyExpenses : state.monthlyExpenses;
+      const item = list.find(i => i.id === id);
+      if (!item) return;
+      if (field === 'amount') {
+        item.amount = Math.max(0, Number(value) || 0);
+      } else {
+        item.name = value.trim() || 'Gasto';
+      }
+      saveState();
+      renderAll();
+    }
+
+    function addExpense(e, type) {
+      e.preventDefault();
+      if (type === 'weekly') {
+        const nameInput = document.getElementById('newWeeklyName');
+        const amtInput = document.getElementById('newWeeklyAmount');
+        state.weeklyExpenses.push({
+          id: 'w_' + Date.now(),
+          name: nameInput.value.trim(),
+          amount: Math.max(0, Number(amtInput.value) || 0)
+        });
+        nameInput.value = '';
+        amtInput.value = '';
+      } else {
+        const nameInput = document.getElementById('newMonthlyName');
+        const amtInput = document.getElementById('newMonthlyAmount');
+        state.monthlyExpenses.push({
+          id: 'm_' + Date.now(),
+          name: nameInput.value.trim(),
+          amount: Math.max(0, Number(amtInput.value) || 0),
+          paidThisMonth: false
+        });
+        nameInput.value = '';
+        amtInput.value = '';
+      }
+      saveState();
+      renderAll();
+      showToast('Gasto agregado y presupuesto recalculado.');
+    }
+
+    function removeExpense(type, id) {
+      if (type === 'weekly') {
+        state.weeklyExpenses = state.weeklyExpenses.filter(i => i.id !== id);
+      } else {
+        state.monthlyExpenses = state.monthlyExpenses.filter(i => i.id !== id);
+      }
+      saveState();
+      renderAll();
+      showToast('Gasto eliminado.');
+    }
+
+    // =========================================================================
+    // GRÁFICOS CON CHART.JS
+    // =========================================================================
+    function updateCharts(m) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.2)';
+
+      // 1. Gráfico de Dona (Distribución Mensual)
+      const donutCtx = document.getElementById('expenseDonutChart');
+      if (donutCtx) {
+        const dataValues = [
+          m.totalMonthlyExpenses,
+          m.totalWeeklyExpensesMonthly,
+          Math.max(0, m.monthlySavings)
+        ];
+
+        if (donutChart) {
+          donutChart.data.datasets[0].data = dataValues;
+          donutChart.options.plugins.legend.labels.color = textColor;
+          donutChart.update();
+        } else {
+          donutChart = new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+              labels: ['Pagos Mensuales', 'Gastos Semanales (x4)', 'Ahorro Libre'],
+              datasets: [{
+                data: dataValues,
+                backgroundColor: ['#3b82f6', '#f59e0b', '#10b981'],
+                borderWidth: 0,
+                hoverOffset: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              cutout: '68%',
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: {
+                    color: textColor,
+                    boxWidth: 12,
+                    padding: 14,
+                    font: { family: 'Inter', size: 11, weight: '600' }
+                  }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => ` ${ctx.label}: ${formatRDShort(ctx.raw)}`
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // 2. Gráfico de Línea (Proyección 12 Meses)
+      const lineCtx = document.getElementById('projectionLineChart');
+      if (lineCtx) {
+        const months = ['Mes 1', 'Mes 2', 'Mes 3*', 'Mes 4', 'Mes 5', 'Mes 6*', 'Mes 7', 'Mes 8', 'Mes 9*', 'Mes 10', 'Mes 11', 'Mes 12*'];
+        const baseSeries = [];
+        const bonusSeries = [];
+        let accBase = 0;
+        let accBonus = 0;
+
+        for (let i = 1; i <= 12; i++) {
+          const monthlySave = Math.max(0, m.monthlySavings);
+          accBase += monthlySave;
+          accBonus += monthlySave;
+          // Cada trimestre (mes 3, 6, 9, 12) ocurre un mes de 5 semanas
+          if (i % 3 === 0) {
+            accBonus += Math.max(0, m.fifthWeekBonus);
+          }
+          baseSeries.push(Math.round(accBase));
+          bonusSeries.push(Math.round(accBonus));
+        }
+
+        if (lineChart) {
+          lineChart.data.datasets[0].data = bonusSeries;
+          lineChart.data.datasets[1].data = baseSeries;
+          lineChart.options.scales.x.ticks.color = textColor;
+          lineChart.options.scales.y.ticks.color = textColor;
+          lineChart.options.scales.y.grid.color = gridColor;
+          lineChart.options.plugins.legend.labels.color = textColor;
+          lineChart.update();
+        } else {
+          lineChart = new Chart(lineCtx, {
+            type: 'line',
+            data: {
+              labels: months,
+              datasets: [
+                {
+                  label: 'Con meses de 5 semanas (*)',
+                  data: bonusSeries,
+                  borderColor: '#6366f1',
+                  backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                  fill: true,
+                  tension: 0.35,
+                  borderWidth: 3,
+                  pointRadius: 4
+                },
+                {
+                  label: 'Ahorro Base (4 sem/mes)',
+                  data: baseSeries,
+                  borderColor: '#10b981',
+                  backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                  fill: true,
+                  tension: 0.35,
+                  borderWidth: 3,
+                  pointRadius: 4
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: {
+                  position: 'top',
+                  labels: { color: textColor, font: { family: 'Inter', size: 12, weight: '600' } }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => ` ${ctx.dataset.label}: ${formatRDShort(ctx.raw)}`
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: { color: textColor, font: { family: 'Inter', size: 11 } }
+                },
+                y: {
+                  grid: { color: gridColor },
+                  ticks: {
+                    color: textColor,
+                    font: { family: 'Inter', size: 11 },
+                    callback: (val) => 'RD$ ' + (val / 1000) + 'k'
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, TEMA OSCURO Y UTILIDADES
+    // =========================================================================
+    function switchTab(tabName) {
+      const views = ['dashboard', 'tracker', 'config', 'charts'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === tabName) {
+          el.classList.remove('hidden');
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        } else {
+          el.classList.add('hidden');
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-500', 'dark:text-slate-400');
+        }
+      });
+      if (tabName === 'charts' || tabName === 'dashboard') {
+        updateCharts(calculateMetrics());
+      }
+    }
+
+    // Tema Oscuro / Claro
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      if (state.darkMode) {
+        html.classList.add('dark');
+        icon.classList.replace('ph-moon', 'ph-sun');
+      } else {
+        html.classList.remove('dark');
+        icon.classList.replace('ph-sun', 'ph-moon');
+      }
+    }
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyTheme();
+      updateCharts(calculateMetrics());
+    });
+
+    // Modal de reinicio
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function confirmResetData() {
+      const keepDark = state.darkMode;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      state.darkMode = keepDark;
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Plan restaurado a los valores iniciales.');
+    }
+
+    // Notificación Toast
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast-enter bg-slate-900 dark:bg-slate-800 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5';
+      toast.innerHTML = `<i class="ph-fill ph-check-circle text-emerald-400 text-lg"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Inicialización al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
