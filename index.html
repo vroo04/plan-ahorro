@@ -1360,5 +1360,55 @@
   if (!visto) abrir();
 })();
 </script>
+<script>
+(function () {
+  var ejemplo = {
+    weeklyIncome: 5000,
+    weeklyExpenses: [
+      { id: 'w1', name: 'Transporte', amount: 300 },
+      { id: 'w2', name: 'Meriendas', amount: 200 },
+      { id: 'w3', name: 'Gustos personales', amount: 300 }
+    ],
+    monthlyExpenses: [
+      { id: 'm1', name: 'Renta', amount: 6000, paidThisMonth: false },
+      { id: 'm2', name: 'Comida mensual', amount: 4000, paidThisMonth: false },
+      { id: 'm3', name: 'Internet', amount: 1200, paidThisMonth: false },
+      { id: 'm4', name: 'Luz', amount: 1000, paidThisMonth: false }
+    ],
+    goalAmount: 27600
+  };
+
+  DEFAULT_STATE.weeklyIncome = ejemplo.weeklyIncome;
+  DEFAULT_STATE.weeklyExpenses = JSON.parse(JSON.stringify(ejemplo.weeklyExpenses));
+  DEFAULT_STATE.monthlyExpenses = JSON.parse(JSON.stringify(ejemplo.monthlyExpenses));
+  DEFAULT_STATE.tracker.goalAmount = ejemplo.goalAmount;
+
+  var guardado = true;
+  try { guardado = localStorage.getItem(STORAGE_KEY) !== null; } catch (e) {}
+  if (!guardado) {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  var cambios = [
+    ['pasola, comida, internet, aceite', 'renta, comida, internet, luz'],
+    ['pasola, comida, internet y aceite', 'renta, comida, internet y luz'],
+    ['pasola, comida o internet', 'renta, comida o internet']
+  ];
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  var nodo;
+  while ((nodo = walker.nextNode())) {
+    var padre = nodo.parentNode && nodo.parentNode.nodeName;
+    if (padre === 'SCRIPT' || padre === 'STYLE') continue;
+    var t = nodo.nodeValue;
+    cambios.forEach(function (c) { t = t.split(c[0]).join(c[1]); });
+    if (t !== nodo.nodeValue) nodo.nodeValue = t;
+  }
+
+  var aviso = document.querySelector('#resetModal p');
+  if (aviso) {
+    aviso.textContent = 'Se volverán a cargar los valores de ejemplo (RD$ 5,000 semanal, renta RD$ 6,000, comida RD$ 4,000, etc.) y se borrará tu historial.';
+  }
+})();
+</script>
 </body>
 </html>
