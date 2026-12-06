@@ -1409,9 +1409,17 @@
     aviso.textContent = 'Se volverán a cargar los valores de ejemplo (RD$ 5,000 semanal, renta RD$ 6,000, comida RD$ 4,000, etc.) y se borrará tu historial.';
   }
 })();
-</script>
-<!-- ASISTENTE DE AYUDA LOCAL INTEGRADO (100% PRIVADO, SIN SERVIDORES EXTERNOS) -->
+<!-- ASISTENTE DE AYUDA LOCAL ARRASTRABLE (100% PRIVADO, SIN SERVIDORES EXTERNOS) -->
 <style>
+  .plan-asistente-drag {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .plan-asistente-drag:active {
+    cursor: grabbing;
+  }
   .plan-asistente-btn {
     position: fixed;
     right: 1rem;
@@ -1428,7 +1436,6 @@
     font-size: 0.875rem;
     box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.45);
     border: none;
-    cursor: pointer;
     transition: transform 0.15s ease, background-color 0.15s ease;
   }
   .plan-asistente-btn:hover {
@@ -1556,7 +1563,7 @@
   }
 </style>
 
-<button id="btnAsistentePlan" type="button" class="plan-asistente-btn" aria-label="Abrir asistente de ayuda">
+<button id="btnAsistentePlan" type="button" class="plan-asistente-btn plan-asistente-drag" aria-label="Abrir asistente de ayuda" title="Toca para abrir o arrastra para mover">
   <i class="ph-bold ph-chat-dots text-lg"></i>
   <span>Ayuda</span>
 </button>
@@ -1593,8 +1600,121 @@
 
   if (!btn || !panel || !cerrar || !form || !input || !msgs) return;
 
-  const NO_ENCONTRADO = 'No encuentro esa información en esta página. Solo puedo responder sobre lo que aparece en tu Plan de Ahorro.';
+  const POS_KEY = 'plan_pos_bolita_asistente';
 
+  function limitarPantalla(left, top) {
+    const margen = 8;
+    const maxX = Math.max(margen, window.innerWidth - btn.offsetWidth - margen);
+    const maxY = Math.max(margen, window.innerHeight - btn.offsetHeight - margen);
+    return {
+      x: Math.min(Math.max(margen, left), maxX),
+      y: Math.min(Math.max(margen, top), maxY)
+    };
+  }
+
+  function aplicarPosicion(left, top) {
+    const pos = limitarPantalla(left, top);
+    btn.style.left = pos.x + 'px';
+    btn.style.top = pos.y + 'px';
+    btn.style.right = 'auto';
+    btn.style.bottom = 'auto';
+    return pos;
+  }
+
+  function posicionarPanel() {
+    const rect = btn.getBoundingClientRect();
+    const anchoPanel = Math.min(340, window.innerWidth - 32);
+    const margen = 12;
+    let left = rect.right - anchoPanel;
+    left = Math.min(Math.max(margen, left), window.innerWidth - anchoPanel - margen);
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
+
+    if (rect.top > window.innerHeight * 0.45) {
+      panel.style.bottom = Math.max(margen, window.innerHeight - rect.top + 10) + 'px';
+      panel.style.top = 'auto';
+    } else {
+      panel.style.top = Math.min(window.innerHeight - 260, rect.bottom + 10) + 'px';
+      panel.style.bottom = 'auto';
+    }
+  }
+
+  function alternarPanel() {
+    panel.classList.toggle('abierto');
+    if (panel.classList.contains('abierto')) {
+      posicionarPanel();
+      input.focus();
+    }
+  }
+
+  try {
+    const guardada = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+    if (guardada && typeof guardada.x === 'number' && typeof guardada.y === 'number') {
+      requestAnimationFrame(function () {
+        aplicarPosicion(guardada.x, guardada.y);
+      });
+    }
+  } catch (e) {}
+
+  let arrastrando = false;
+  let seMovio = false;
+  let inicioX = 0;
+  let inicioY = 0;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  btn.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    const rect = btn.getBoundingClientRect();
+    arrastrando = true;
+    seMovio = false;
+    inicioX = e.clientX;
+    inicioY = e.clientY;
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    if (btn.setPointerCapture) {
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+  });
+
+  btn.addEventListener('pointermove', function (e) {
+    if (!arrastrando) return;
+    if (Math.abs(e.clientX - inicioX) > 6 || Math.abs(e.clientY - inicioY) > 6) {
+      seMovio = true;
+    }
+    if (seMovio) {
+      aplicarPosicion(e.clientX - offsetX, e.clientY - offsetY);
+      if (panel.classList.contains('abierto')) posicionarPanel();
+    }
+  });
+
+  function finArrastre(e) {
+    if (!arrastrando) return;
+    arrastrando = false;
+    if (btn.releasePointerCapture && e.pointerId !== undefined) {
+      try { btn.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+    if (seMovio) {
+      const rect = btn.getBoundingClientRect();
+      const finalPos = limitarPantalla(rect.left, rect.top);
+      try { localStorage.setItem(POS_KEY, JSON.stringify(finalPos)); } catch (err) {}
+    } else {
+      alternarPanel();
+    }
+  }
+
+  btn.addEventListener('pointerup', finArrastre);
+  btn.addEventListener('pointercancel', finArrastre);
+
+  window.addEventListener('resize', function () {
+    if (btn.style.left && btn.style.left !== 'auto') {
+      const rect = btn.getBoundingClientRect();
+      aplicarPosicion(rect.left, rect.top);
+    }
+    if (panel.classList.contains('abierto')) posicionarPanel();
+  });
+
+  const NO_ENCONTRADO = 'No encuentro esa información en esta página. Solo puedo responder sobre lo que aparece en tu Plan de Ahorro.';
   const VACIAS = new Set([
     'como', 'para', 'que', 'sirve', 'donde', 'cual', 'cuando', 'por',
     'los', 'las', 'del', 'una', 'uno', 'esto', 'esta', 'hay', 'tiene',
@@ -1643,6 +1763,10 @@
 
     if (/(privad|segur|telefono|servidor|cuenta|nube|anonim|quien ve)/.test(preguntaNorm)) {
       return 'Tu plan es 100% privado y local: no pide cuenta ni envía datos a servidores externos. Todo se calcula y guarda en localStorage en este navegador/teléfono; si abres la página en otro dispositivo, empieza desde cero.';
+    }
+
+    if (/(mover|arrastrar|bolita|boton|tapa|letras|posicion)/.test(preguntaNorm)) {
+      return 'Puedes mantener presionada y arrastrar la bolita de "Ayuda" a cualquier lugar de la pantalla. Su posición se guarda automáticamente en tu navegador.';
     }
 
     if (/(sobre|sobres|dividir|cobro semanal|repartir)/.test(preguntaNorm) && m) {
@@ -1703,7 +1827,7 @@
     }
 
     if (/(tema|oscuro|claro|luna|sol|manual|instrucciones|\?)/.test(preguntaNorm)) {
-      return 'Arriba a la derecha puedes alternar entre tema claro y oscuro, y abajo a la izquierda el botón "?" abre el manual rápido de uso y privacidad.';
+      return 'Arriba a la derecha puedes alternar entre tema claro y oscuro, y el botón "?" abre el manual rápido de uso y privacidad.';
     }
 
     if (st) {
@@ -1773,13 +1897,6 @@
     return responderConReglasDinamicas(limpia) || buscarEnPagina(limpia) || NO_ENCONTRADO;
   }
 
-  btn.addEventListener('click', function () {
-    panel.classList.toggle('abierto');
-    if (panel.classList.contains('abierto')) {
-      input.focus();
-    }
-  });
-
   cerrar.addEventListener('click', function () {
     panel.classList.remove('abierto');
   });
@@ -1789,6 +1906,7 @@
       const q = chip.getAttribute('data-q') || '';
       if (!q) return;
       panel.classList.add('abierto');
+      posicionarPanel();
       agregarMsg(q, 'user');
       agregarMsg(responder(q), 'bot');
     });
@@ -1804,6 +1922,6 @@
   });
 })();
 </script>
-<!-- FIN ASISTENTE DE AYUDA LOCAL INTEGRADO -->
+<!-- FIN ASISTENTE DE AYUDA LOCAL ARRASTRABLE -->
 </body>
 </html>
