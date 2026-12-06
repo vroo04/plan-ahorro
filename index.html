@@ -1299,5 +1299,65 @@
       renderAll();
     });
   </script>
+<script>
+(function () {
+  var KEY = 'plan_ahorro_manual_visto';
+
+  var notas = {
+    dashboard: '🔒 Estos cálculos se hacen en tu teléfono. Nadie más los ve.',
+    tracker: '🔒 Lo que registras se guarda solo en este teléfono. No se envía a nadie.',
+    config: '🔒 Tus gastos se guardan solo en este navegador. Nadie más puede verlos.',
+    charts: '🔒 Esta proyección se calcula aquí mismo y solo tú la ves.'
+  };
+  Object.keys(notas).forEach(function (k) {
+    document.querySelectorAll('#view-' + k + ' .bg-white.rounded-2xl').forEach(function (card) {
+      var p = document.createElement('p');
+      p.className = 'text-[10px] leading-snug text-slate-400 dark:text-slate-500 pt-2';
+      p.textContent = notas[k];
+      card.appendChild(p);
+    });
+  });
+
+  var m = document.createElement('div');
+  m.id = 'manualModal';
+  m.className = 'hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4';
+  m.innerHTML =
+    '<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl space-y-4 text-slate-800 dark:text-slate-100">' +
+    '<h3 class="font-bold text-lg">Cómo usar tu Plan de Ahorro</h3>' +
+    '<ol class="list-decimal pl-5 space-y-2 text-sm">' +
+    '<li><strong>Resumen y Sobres:</strong> te dice cómo dividir tu cobro de la semana en 3 sobres: gastos de la semana, pagos del mes y ahorro.</li>' +
+    '<li><strong>Mis Cobros y Alcancía:</strong> cada vez que cobres, toca <em>Registrar Semana Normal</em>. En los meses con 5 cobros, usa <em>Semana 5 Extra</em> una sola vez.</li>' +
+    '<li>En <strong>Pagar Cuentas del Mes</strong> marca cada cuenta cuando la pagues. Al empezar un mes nuevo, toca <em>Iniciar nuevo mes</em>.</li>' +
+    '<li><strong>Editar Gastos:</strong> cambia tu ingreso y tus gastos, y todo se recalcula solo.</li>' +
+    '<li><strong>Proyección 12 Meses:</strong> muestra cuánto tendrás ahorrado en un año.</li>' +
+    '</ol>' +
+    '<div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 p-3 text-xs leading-relaxed">' +
+    '🔒 <strong>Tu privacidad:</strong> esta página no pide cuenta, no recoge ni envía lo que escribes. Todo se guarda solo en tu teléfono y nadie más lo ve. Si la abres en otro teléfono, empiezas de cero.' +
+    '</div>' +
+    '<button id="manualOk" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Entendido</button>' +
+    '</div>';
+  document.body.appendChild(m);
+
+  function abrir() { m.classList.remove('hidden'); }
+  function cerrar() {
+    m.classList.add('hidden');
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+  }
+  document.getElementById('manualOk').addEventListener('click', cerrar);
+  m.addEventListener('click', function (e) { if (e.target === m) cerrar(); });
+
+  var b = document.createElement('button');
+  b.setAttribute('aria-label', 'Ver instrucciones');
+  b.textContent = '?';
+  b.className = 'fixed left-4 z-40 w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg shadow-lg';
+  b.style.bottom = 'calc(1rem + env(safe-area-inset-bottom, 0px))';
+  b.addEventListener('click', abrir);
+  document.body.appendChild(b);
+
+  var visto = false;
+  try { visto = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (!visto) abrir();
+})();
+</script>
 </body>
 </html>
