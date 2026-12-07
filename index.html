@@ -1948,5 +1948,23 @@
   cargarPos();
 })();
 </script>
+<script>
+(function () {
+  // Pinta la barra de arriba del navegador (hora y batería) del color de la página
+  var root = document.documentElement;
+  var meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  document.head.appendChild(meta);
+
+  function aplicar() {
+    var oscuro = root.classList.contains('dark');
+    meta.setAttribute('content', oscuro ? '#0f172a' : '#ffffff');
+    root.style.colorScheme = oscuro ? 'dark' : 'light';
+    root.style.backgroundColor = oscuro ? '#020617' : '#f8fafc';
+  }
+  aplicar();
+  new MutationObserver(aplicar).observe(root, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
 </body>
 </html>
