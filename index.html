@@ -1332,6 +1332,7 @@
     '<li>En <strong>Pagar Cuentas del Mes</strong> marca cada cuenta cuando la pagues. Al empezar un mes nuevo, toca <em>Iniciar nuevo mes</em>.</li>' +
     '<li><strong>Editar Gastos:</strong> cambia tu ingreso y tus gastos, y todo se recalcula solo.</li>' +
     '<li><strong>Proyección 12 Meses:</strong> muestra cuánto tendrás ahorrado en un año.</li>' +
+    '<li><strong>Deudas y Tarjetas:</strong> anota tus tarjetas y préstamos, registra compras y pagos, y mira cuánto te queda de ahorro después de tus deudas.</li>' +
     '</ol>' +
     '<div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 p-3 text-xs leading-relaxed">' +
     '🔒 <strong>Tu privacidad:</strong> esta página no pide cuenta, no recoge ni envía lo que escribes. Todo se guarda solo en tu teléfono y nadie más lo ve. Si la abres en otro teléfono, empiezas de cero.' +
@@ -1363,6 +1364,350 @@
 </script>
 <script>
 (function () {
+  var KEY = 'plan_ahorro_deudas_v1';
+  var INP = 'px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-500';
+  var TRASH = '<i class="ph-bold ph-trash"></i>';
+
+  function vacio() { return { cards: [], loans: [], log: [] }; }
+  function cargar() {
+    try {
+      var s = localStorage.getItem(KEY);
+      if (s) { var p = JSON.parse(s); return { cards: p.cards || [], loans: p.loans || [], log: p.log || [] }; }
+    } catch (e) {}
+    return vacio();
+  }
+  var D = cargar();
+  function guardar() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+  function num(v) { v = Number(v); return isFinite(v) && v > 0 ? v : 0; }
+  function uid(p) { return p + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000); }
+  function suma(arr, f) { return arr.reduce(function (a, x) { return a + (Number(f(x)) || 0); }, 0); }
+  function hoy() { return new Date().toLocaleDateString('es-DO', { day: '2-digit', month: 'short' }); }
+  function anotar(texto) {
+    D.log.unshift({ t: hoy(), text: texto });
+    if (D.log.length > 30) D.log.length = 30;
+  }
+
+  // Meses para terminar de pagar (con o sin interés anual aproximado)
+  function meses(saldo, pago, tasaAnual) {
+    if (saldo <= 0) return 0;
+    if (pago <= 0) return null;
+    var r = (tasaAnual || 0) / 1200;
+    if (r === 0) return Math.ceil(saldo / pago);
+    if (pago <= r * saldo) return Infinity;
+    return Math.ceil(-Math.log(1 - (r * saldo) / pago) / Math.log(1 + r));
+  }
+  function textoMeses(saldo, pago, tasa) {
+    if (saldo <= 0) return '✅ Sin saldo pendiente';
+    var n = meses(saldo, pago, tasa);
+    if (n === null) return 'Agrega tu pago mensual para estimar cuándo terminas.';
+    if (n === Infinity) return '⚠️ Ese pago mensual no alcanza ni para cubrir los intereses.';
+    var a = Math.floor(n / 12), r = n % 12, partes = [];
+    if (a) partes.push(a + (a === 1 ? ' año' : ' años'));
+    if (r) partes.push(r + (r === 1 ? ' mes' : ' meses'));
+    return 'Terminas de pagar en unos ' + (partes.join(' y ') || '1 mes') + ' (estimado).';
+  }
+
+  // ---------- Estructura (se crea una sola vez) ----------
+  var nav = document.querySelector('nav');
+  var tabBtn = document.createElement('button');
+  tabBtn.id = 'tab-debts';
+  tabBtn.className = 'py-3 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition';
+  tabBtn.innerHTML = '<i class="ph-bold ph-credit-card text-base"></i> Deudas y Tarjetas';
+  tabBtn.addEventListener('click', function () { switchTab('debts'); });
+  nav.appendChild(tabBtn);
+
+  var sec = document.createElement('section');
+  sec.id = 'view-debts';
+  sec.className = 'hidden space-y-6';
+  var CARD = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4';
+  sec.innerHTML =
+    '<div id="debSummary" class="rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white p-5 shadow-xl space-y-3"></div>' +
+
+    '<div class="' + CARD + '">' +
+      '<div><h3 class="font-bold text-base text-violet-600 dark:text-violet-400">Tarjetas de crédito y débito</h3>' +
+      '<p class="text-xs text-slate-500 dark:text-slate-400">Crédito: anota lo que debes y registra compras y pagos. Débito: anota lo que gastas con ella este mes.</p></div>' +
+      '<div id="debCards" class="space-y-3"></div>' +
+      '<div class="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2">' +
+        '<input id="dcName" type="text" maxlength="40" placeholder="Nombre (ej: Visa del banco)" class="col-span-2 ' + INP + '">' +
+        '<select id="dcType" class="col-span-2 ' + INP + '"><option value="credit">Tarjeta de crédito</option><option value="debit">Tarjeta de débito</option></select>' +
+        '<input id="dcLimit" type="number" min="0" placeholder="Límite RD$" class="dc-credit ' + INP + '">' +
+        '<input id="dcBalance" type="number" min="0" placeholder="Lo que debo RD$" class="dc-credit ' + INP + '">' +
+        '<input id="dcPay" type="number" min="0" placeholder="Pago mensual RD$" class="dc-credit ' + INP + '">' +
+        '<input id="dcRate" type="number" min="0" placeholder="Tasa anual % (opcional)" class="dc-credit ' + INP + '">' +
+        '<button id="dcAdd" class="col-span-2 px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs sm:text-sm transition">+ Agregar tarjeta</button>' +
+        '<p id="dcErr" class="hidden col-span-2 text-xs text-rose-500"></p>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="' + CARD + '">' +
+      '<div><h3 class="font-bold text-base text-rose-600 dark:text-rose-400">Préstamos que debo</h3>' +
+      '<p class="text-xs text-slate-500 dark:text-slate-400">Anota cuánto te falta por pagar y tu cuota mensual. Cada vez que pagues, regístralo.</p></div>' +
+      '<div id="debLoans" class="space-y-3"></div>' +
+      '<div class="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2">' +
+        '<input id="dlName" type="text" maxlength="40" placeholder="Nombre (ej: Préstamo del banco)" class="col-span-2 ' + INP + '">' +
+        '<input id="dlBalance" type="number" min="0" placeholder="Me falta pagar RD$" class="' + INP + '">' +
+        '<input id="dlPay" type="number" min="0" placeholder="Cuota mensual RD$" class="' + INP + '">' +
+        '<input id="dlRate" type="number" min="0" placeholder="Interés anual % (opcional)" class="col-span-2 ' + INP + '">' +
+        '<button id="dlAdd" class="col-span-2 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm transition">+ Agregar préstamo</button>' +
+        '<p id="dlErr" class="hidden col-span-2 text-xs text-rose-500"></p>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="' + CARD + '">' +
+      '<div class="flex items-center justify-between gap-2"><h3 class="font-bold text-base">Movimientos recientes</h3>' +
+      '<button id="debNewMonth" class="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline">Iniciar nuevo mes (débito en cero)</button></div>' +
+      '<div id="debLog" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></div>' +
+      '<div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+        '<p class="text-[10px] leading-snug text-slate-400 dark:text-slate-500">🔒 Esta información se guarda solo en este dispositivo y no se envía a nadie. Los cálculos son aproximados: no incluyen comisiones ni cargos del banco.</p>' +
+        '<button id="debClear" class="shrink-0 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Borrar todo de esta pestaña</button>' +
+      '</div>' +
+    '</div>';
+  document.querySelector('main').appendChild(sec);
+
+  // ---------- Dibujo ----------
+  function campo(etq, kind, id, field, valor, extra) {
+    return '<label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">' + etq +
+      '<input type="number" min="0" value="' + (valor || '') + '" data-kind="' + kind + '" data-id="' + id + '" data-field="' + field + '" class="mt-0.5 w-full ' + INP + ' ' + (extra || '') + '"></label>';
+  }
+  function filaAccion(kind, id, botones) {
+    return '<div class="flex gap-2 items-center pt-1">' +
+      '<input type="number" min="0" id="amt-' + id + '" placeholder="Monto RD$" class="flex-1 min-w-0 ' + INP + '">' + botones + '</div>';
+  }
+  function boton(act, kind, id, texto, color) {
+    return '<button data-act="' + act + '" data-kind="' + kind + '" data-id="' + id + '" class="shrink-0 px-3 py-2 rounded-xl ' + color + ' text-white font-bold text-xs transition">' + texto + '</button>';
+  }
+  function cabecera(kind, id, nombre, insignia, color) {
+    return '<div class="flex items-center gap-2">' +
+      '<input type="text" maxlength="40" value="' + escapeHtml(nombre) + '" data-kind="' + kind + '" data-id="' + id + '" data-field="name" class="flex-1 min-w-0 font-bold ' + INP + '">' +
+      '<span class="shrink-0 px-2 py-1 rounded-lg text-[10px] font-bold ' + color + '">' + insignia + '</span>' +
+      '<button data-act="borrar" data-kind="' + kind + '" data-id="' + id + '" title="Eliminar" class="shrink-0 px-2 py-2 text-xs text-slate-400 hover:text-rose-500 transition">' + TRASH + '</button></div>';
+  }
+
+  function dibujarTarjeta(c) {
+    var caja = 'rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3';
+    if (c.type === 'debit') {
+      return '<div class="' + caja + '">' +
+        cabecera('card', c.id, c.name, 'Débito', 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300') +
+        '<div class="flex justify-between items-baseline text-sm"><span class="text-slate-500 dark:text-slate-400 text-xs">Gastado con esta tarjeta este mes</span>' +
+        '<strong class="text-lg">' + formatRD(c.spent || 0) + '</strong></div>' +
+        filaAccion('card', c.id, boton('compra', 'card', c.id, 'Registrar compra', 'bg-sky-600 hover:bg-sky-700')) +
+        '</div>';
+    }
+    var limite = Number(c.limit) || 0, saldo = Number(c.balance) || 0;
+    var pct = limite > 0 ? Math.min(100, (saldo / limite) * 100) : 0;
+    var color = pct < 30 ? 'bg-emerald-500' : (pct < 70 ? 'bg-amber-500' : 'bg-rose-500');
+    var uso = limite > 0
+      ? 'Usas el ' + ((saldo / limite) * 100).toFixed(0) + '% de tu límite. Disponible: ' + formatRD(Math.max(0, limite - saldo)) + (saldo > limite ? ' ⚠️ pasaste el límite' : '')
+      : 'Agrega tu límite para ver cuánto estás usando.';
+    return '<div class="' + caja + '">' +
+      cabecera('card', c.id, c.name, 'Crédito', 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300') +
+      '<div class="grid grid-cols-2 gap-2">' +
+        campo('Límite RD$', 'card', c.id, 'limit', c.limit) +
+        campo('Lo que debo RD$', 'card', c.id, 'balance', c.balance) +
+        campo('Pago mensual RD$', 'card', c.id, 'monthlyPay', c.monthlyPay) +
+        campo('Tasa anual %', 'card', c.id, 'rate', c.rate) +
+      '</div>' +
+      '<div class="space-y-1"><div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full ' + color + ' rounded-full" style="width:' + pct + '%"></div></div>' +
+      '<p class="text-[11px] text-slate-500 dark:text-slate-400">' + uso + '</p></div>' +
+      '<p class="text-[11px] text-slate-500 dark:text-slate-400">' + textoMeses(saldo, Number(c.monthlyPay) || 0, Number(c.rate) || 0) + '</p>' +
+      filaAccion('card', c.id,
+        boton('compra', 'card', c.id, 'Compra', 'bg-amber-500 hover:bg-amber-600') +
+        boton('pago', 'card', c.id, 'Pago', 'bg-emerald-600 hover:bg-emerald-700')) +
+      '</div>';
+  }
+
+  function dibujarPrestamo(p) {
+    var saldo = Number(p.balance) || 0;
+    return '<div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">' +
+      cabecera('loan', p.id, p.name, 'Préstamo', 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300') +
+      '<div class="grid grid-cols-2 gap-2">' +
+        campo('Me falta pagar RD$', 'loan', p.id, 'balance', p.balance) +
+        campo('Cuota mensual RD$', 'loan', p.id, 'monthlyPay', p.monthlyPay) +
+        campo('Interés anual %', 'loan', p.id, 'rate', p.rate, '') +
+      '</div>' +
+      '<p class="text-[11px] text-slate-500 dark:text-slate-400">' + textoMeses(saldo, Number(p.monthlyPay) || 0, Number(p.rate) || 0) + '</p>' +
+      filaAccion('loan', p.id, boton('pago', 'loan', p.id, 'Registrar pago', 'bg-emerald-600 hover:bg-emerald-700')) +
+      '</div>';
+  }
+
+  function render() {
+    var creditos = D.cards.filter(function (c) { return c.type !== 'debit'; });
+    var debitos = D.cards.filter(function (c) { return c.type === 'debit'; });
+    var deudaTarjetas = suma(creditos, function (c) { return c.balance; });
+    var deudaPrestamos = suma(D.loans, function (p) { return p.balance; });
+    var pagos = suma(creditos, function (c) { return c.monthlyPay; }) + suma(D.loans, function (p) { return p.monthlyPay; });
+    var gastoDebito = suma(debitos, function (c) { return c.spent; });
+    var m = calculateMetrics();
+    var libre = m.monthlySavings - pagos;
+
+    document.getElementById('debSummary').innerHTML =
+      '<div><div class="text-xs font-medium text-violet-100 uppercase tracking-wider">Total que debo</div>' +
+      '<div class="text-3xl sm:text-4xl font-extrabold tracking-tight">' + formatRD(deudaTarjetas + deudaPrestamos) + '</div>' +
+      '<div class="text-xs text-violet-100/90">Tarjetas: ' + formatRDShort(deudaTarjetas) + ' · Préstamos: ' + formatRDShort(deudaPrestamos) + '</div></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">' +
+        '<div class="bg-white/10 rounded-xl p-3"><div class="text-[11px] text-violet-100">Pagos de deudas al mes</div><div class="font-bold">' + formatRD(pagos) + '</div></div>' +
+        '<div class="bg-white/10 rounded-xl p-3"><div class="text-[11px] text-violet-100">Ahorro mensual del plan</div><div class="font-bold">' + formatRD(m.monthlySavings) + '</div></div>' +
+        '<div class="bg-white/10 rounded-xl p-3"><div class="text-[11px] text-violet-100">Te queda después de deudas</div><div class="font-bold ' + (libre < 0 ? 'text-rose-200' : '') + '">' + formatRD(libre) + '</div></div>' +
+      '</div>' +
+      '<p class="text-[11px] text-violet-100/90">' + (libre < 0
+        ? '⚠️ Tus pagos de deudas son más que tu ahorro mensual. Revisa tus gastos o tus cuotas.'
+        : 'Este cálculo es aparte: no cambia tu plan principal.') +
+      (gastoDebito > 0 ? ' Con débito llevas ' + formatRDShort(gastoDebito) + ' este mes.' : '') + '</p>';
+
+    document.getElementById('debCards').innerHTML = D.cards.length
+      ? D.cards.map(dibujarTarjeta).join('')
+      : '<p class="text-xs text-slate-500 text-center py-3">Todavía no has agregado tarjetas.</p>';
+    document.getElementById('debLoans').innerHTML = D.loans.length
+      ? D.loans.map(dibujarPrestamo).join('')
+      : '<p class="text-xs text-slate-500 text-center py-3">Todavía no has agregado préstamos.</p>';
+    document.getElementById('debLog').innerHTML = D.log.length
+      ? D.log.slice(0, 8).map(function (x) {
+          return '<div class="py-2 flex justify-between gap-3"><span>' + escapeHtml(x.text) + '</span><span class="text-slate-400 shrink-0">' + escapeHtml(x.t) + '</span></div>';
+        }).join('')
+      : '<p class="text-xs text-slate-500 py-3 text-center">Aquí verás tus compras y pagos.</p>';
+  }
+
+  // ---------- Cambio de pestañas ----------
+  var original = window.switchTab;
+  window.switchTab = function (name) {
+    var tb = document.getElementById('tab-debts');
+    if (name === 'debts') {
+      ['dashboard', 'tracker', 'config', 'charts'].forEach(function (v) {
+        document.getElementById('view-' + v).classList.add('hidden');
+        var b = document.getElementById('tab-' + v);
+        b.classList.remove('tab-active');
+        b.classList.add('text-slate-500', 'dark:text-slate-400');
+      });
+      sec.classList.remove('hidden');
+      tb.classList.add('tab-active');
+      tb.classList.remove('text-slate-500', 'dark:text-slate-400');
+      render();
+    } else {
+      sec.classList.add('hidden');
+      tb.classList.remove('tab-active');
+      tb.classList.add('text-slate-500', 'dark:text-slate-400');
+      original(name);
+    }
+  };
+
+  // ---------- Acciones ----------
+  function buscar(kind, id) {
+    var lista = kind === 'loan' ? D.loans : D.cards;
+    for (var i = 0; i < lista.length; i++) { if (lista[i].id === id) return { lista: lista, i: i, x: lista[i] }; }
+    return null;
+  }
+  function avisoCorto(msg) { if (typeof showToast === 'function') showToast(msg); }
+
+  sec.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-act'), kind = b.getAttribute('data-kind'), id = b.getAttribute('data-id');
+    var r = buscar(kind, id);
+    if (!r) return;
+
+    if (act === 'borrar') {
+      if (b.getAttribute('data-confirm') === '1') {
+        r.lista.splice(r.i, 1); guardar(); render(); avisoCorto('Eliminado.');
+      } else {
+        b.setAttribute('data-confirm', '1');
+        b.textContent = '¿Seguro?';
+        setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-confirm'); b.innerHTML = TRASH; } }, 3000);
+      }
+      return;
+    }
+
+    var campoMonto = document.getElementById('amt-' + id);
+    var monto = num(campoMonto && campoMonto.value);
+    if (!monto) { avisoCorto('Escribe un monto mayor que cero.'); return; }
+
+    if (act === 'compra') {
+      if (r.x.type === 'debit') r.x.spent = (Number(r.x.spent) || 0) + monto;
+      else r.x.balance = (Number(r.x.balance) || 0) + monto;
+      anotar('Compra con ' + r.x.name + ': ' + formatRD(monto));
+    } else if (act === 'pago') {
+      r.x.balance = Math.max(0, (Number(r.x.balance) || 0) - monto);
+      anotar('Pago a ' + r.x.name + ': ' + formatRD(monto));
+    }
+    guardar(); render(); avisoCorto('Registrado.');
+  });
+
+  sec.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute || !t.getAttribute('data-field')) return;
+    var r = buscar(t.getAttribute('data-kind'), t.getAttribute('data-id'));
+    if (!r) return;
+    var f = t.getAttribute('data-field');
+    if (f === 'name') r.x.name = (t.value || '').trim() || 'Sin nombre';
+    else r.x[f] = num(t.value);
+    guardar(); render();
+  });
+
+  document.getElementById('dcType').addEventListener('change', function () {
+    var debito = this.value === 'debit';
+    sec.querySelectorAll('.dc-credit').forEach(function (el) { el.classList.toggle('hidden', debito); });
+  });
+
+  function error(id, msg) {
+    var p = document.getElementById(id);
+    p.textContent = msg;
+    p.classList.remove('hidden');
+  }
+
+  document.getElementById('dcAdd').addEventListener('click', function () {
+    var nombre = document.getElementById('dcName').value.trim();
+    if (!nombre) { error('dcErr', 'Escribe un nombre para la tarjeta.'); return; }
+    document.getElementById('dcErr').classList.add('hidden');
+    var tipo = document.getElementById('dcType').value;
+    var c = { id: uid('c'), name: nombre, type: tipo };
+    if (tipo === 'debit') { c.spent = 0; }
+    else {
+      c.limit = num(document.getElementById('dcLimit').value);
+      c.balance = num(document.getElementById('dcBalance').value);
+      c.monthlyPay = num(document.getElementById('dcPay').value);
+      c.rate = num(document.getElementById('dcRate').value);
+    }
+    D.cards.push(c);
+    ['dcName', 'dcLimit', 'dcBalance', 'dcPay', 'dcRate'].forEach(function (i) { document.getElementById(i).value = ''; });
+    guardar(); render(); avisoCorto('Tarjeta agregada.');
+  });
+
+  document.getElementById('dlAdd').addEventListener('click', function () {
+    var nombre = document.getElementById('dlName').value.trim();
+    if (!nombre) { error('dlErr', 'Escribe un nombre para el préstamo.'); return; }
+    document.getElementById('dlErr').classList.add('hidden');
+    D.loans.push({
+      id: uid('l'), name: nombre,
+      balance: num(document.getElementById('dlBalance').value),
+      monthlyPay: num(document.getElementById('dlPay').value),
+      rate: num(document.getElementById('dlRate').value)
+    });
+    ['dlName', 'dlBalance', 'dlPay', 'dlRate'].forEach(function (i) { document.getElementById(i).value = ''; });
+    guardar(); render(); avisoCorto('Préstamo agregado.');
+  });
+
+  document.getElementById('debNewMonth').addEventListener('click', function () {
+    D.cards.forEach(function (c) { if (c.type === 'debit') c.spent = 0; });
+    anotar('Nuevo mes: gasto con débito en cero');
+    guardar(); render(); avisoCorto('Listo, débito en cero.');
+  });
+
+  document.getElementById('debClear').addEventListener('click', function () {
+    var b = this;
+    if (b.getAttribute('data-confirm') === '1') {
+      D = vacio(); guardar(); render(); avisoCorto('Se borró todo en esta pestaña.');
+      b.removeAttribute('data-confirm'); b.textContent = 'Borrar todo de esta pestaña';
+    } else {
+      b.setAttribute('data-confirm', '1');
+      b.textContent = '¿Seguro? Toca otra vez';
+      setTimeout(function () { b.removeAttribute('data-confirm'); b.textContent = 'Borrar todo de esta pestaña'; }, 3000);
+    }
+  });
+
+  render();
+})();
+</script>
+<script>
+(function () {
   var POS_KEY = 'plan_ahorro_asistente_pos';
   var SIZE = 56, M = 8;
 
@@ -1375,7 +1720,8 @@
     dashboard: 'Ir a Resumen y Sobres',
     tracker: 'Ir a Mis Cobros y Alcancía',
     config: 'Ir a Editar Gastos',
-    charts: 'Ir a Proyección 12 Meses'
+    charts: 'Ir a Proyección 12 Meses',
+    debts: 'Ir a Deudas y Tarjetas'
   };
 
   var FAQ = [
@@ -1415,6 +1761,8 @@
       r: 'Lo que escribes se guarda solo en el navegador de este dispositivo. La página no pide cuenta y no envía tus números a ningún servidor.' },
     { kw: ['otro telefono', 'otro celular', 'computadora', 'laptop', 'sincronizar', 'perdi', 'se borro', 'cambiar de telefono', 'otro dispositivo'],
       r: 'Los datos viven en el navegador de cada dispositivo y no se sincronizan. Si usas otro teléfono o borras los datos del navegador, empiezas de cero.' },
+    { kw: ['deuda', 'prestamo', 'tarjeta', 'credito', 'debito', 'debo', 'cuota', 'financiamiento', 'visa', 'mastercard'],
+      r: 'En "Deudas y Tarjetas" puedes agregar tus tarjetas de crédito y débito y tus préstamos. En cada crédito o préstamo anotas lo que debes y tu pago mensual, y con "Compra" y "Pago" vas actualizando el saldo. Arriba ves cuánto te queda de ahorro después de pagar tus deudas.', tab: 'debts' },
     { kw: ['modo oscuro', 'oscuro', 'modo noche', 'tema', 'luna'],
       r: 'El botón de la luna, arriba a la derecha, cambia entre modo claro y modo oscuro.' },
     { kw: ['instalar', 'app', 'pantalla de inicio', 'icono', 'acceso directo'],
