@@ -2158,59 +2158,79 @@ window.PA = (function () {
   };
 
   var FAQ = [
-    { kw: ['hola', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches', 'saludos'],
-      r: '¡Hola! 😊 Pregúntame cómo usar la página: registrar un cobro, pagar cuentas, editar gastos, la semana 5, la meta de ahorro…' },
-    { kw: ['gracias', 'muchas gracias', 'listo gracias'],
+    { id: 'hola', kw: ['hola', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches', 'saludos'],
+      r: '¡Hola! 😊 Puedo ayudarte con todo lo de esta página: cobros, gastos, tarjetas, préstamos, fechas de pago, metas, copia de seguridad y más. ¿Qué quieres saber?' },
+    { id: 'gracias', kw: ['gracias', 'muchas gracias', 'listo gracias'],
       r: '¡Con gusto! Si te surge otra duda, aquí estoy.' },
-    { kw: ['eres una ia', 'eres ia', 'eres un robot', 'inteligencia artificial', 'quien eres', 'eres humano', 'eres real'],
+    { id: 'ia', kw: ['eres una ia', 'eres ia', 'eres un robot', 'inteligencia artificial', 'quien eres', 'eres humano', 'eres real'],
       r: 'Soy un asistente de ayuda con respuestas preparadas para esta página. No soy una inteligencia artificial que entienda cualquier tema, así que solo te puedo orientar sobre cómo usarla.' },
-    { kw: ['manual', 'instrucciones', 'como se usa', 'como uso', 'como funciona', 'para que sirve esta pagina', 'para que sirve la pagina', 'empezar', 'por donde empiezo'],
+    { id: 'asistente', kw: ['mover el asistente', 'muevo el asistente', 'mover el boton', 'muevo el boton', 'mover la burbuja', 'arrastrar', 'burbuja', 'boton del chat', 'este chat', 'donde esta el asistente'],
+      r: 'Mantén presionado el botón 💬 y arrástralo adonde quieras: se queda donde lo sueltes. Para cerrar el chat toca la ✕ de arriba.' },
+    { id: 'manual', kw: ['manual', 'instrucciones', 'como se usa', 'como uso', 'como funciona', 'para que sirve esta pagina', 'para que sirve la pagina', 'empezar', 'por donde empiezo'],
       r: 'Te abro el manual con los pasos básicos.', action: 'manual' },
-    { kw: ['registrar', 'registro', 'cobro', 'cobrar', 'cobre', 'semana normal', 'me pagaron', 'ya cobre'],
-      r: 'Para registrar tu cobro:\n1. Entra a "Mis Cobros y Alcancía".\n2. Marca los 3 sobres a medida que separes tu dinero.\n3. Toca "Registrar Semana Normal".\n\nEl ahorro se suma a tu alcancía y queda guardado en el historial.', tab: 'tracker' },
-    { kw: ['semana 5', 'quinta semana', '5 semanas', 'cinco semanas', 'semana extra', '5 cobros', 'mes con 5'],
-      r: 'Cuando un mes trae 5 cobros, en el quinto no apartes el sobre mensual: separa solo tus gastos de la semana y manda lo que sobra a tu ahorro.\n\nEn "Mis Cobros y Alcancía" usa el botón "Registrar Semana 5 Extra" una sola vez ese mes.', tab: 'tracker' },
-    { kw: ['sobre', 'sobres', 'dividir', 'repartir', 'distribuir', 'que hago con mi cobro', 'en que gasto'],
-      r: 'Cada semana divides tu cobro en 3 sobres:\n1. Gastos de la semana: lo que usas en efectivo.\n2. Pagos mensuales: se va juntando para las cuentas del mes (no se toca).\n3. Ahorro fijo: se aparta apenas cobras.', tab: 'dashboard' },
-    { kw: ['pago', 'pagos', 'pagar', 'pague', 'pagado', 'pagando', 'cuenta', 'factura', 'renta', 'internet', 'luz', 'nuevo mes', 'desmarcar', 'mes nuevo'],
-      r: 'En "Mis Cobros y Alcancía", baja a "Pagar Cuentas del Mes" y toca cada cuenta cuando la pagues: se descuenta de tu sobre mensual.\n\nAl empezar un mes nuevo, toca "Iniciar nuevo mes" para desmarcarlas todas.', tab: 'tracker' },
-    { kw: ['editar', 'gasto', 'agregar', 'anadir', 'quitar', 'eliminar', 'borrar un', 'nuevo gasto', 'cambiar nombre'],
-      r: 'En "Editar Gastos" puedes cambiar el nombre y el monto de cada gasto, quitarlo con el bote de basura, o escribir uno nuevo abajo y tocar "+ Agregar". Hay gastos semanales y gastos mensuales, y todo se recalcula solo.', tab: 'config' },
-    { kw: ['ingreso', 'sueldo', 'salario', 'cobro semanal', 'cuanto cobro', 'aumento', 'cambiar mi cobro', 'cambio mi cobro', 'cambiar el cobro', 'cambio el cobro', 'mi cobro es', 'cambiar mi sueldo'],
-      r: 'En "Editar Gastos", arriba, escribe tu ingreso semanal. Todo se recalcula solo.', tab: 'config' },
-    { kw: ['meta', 'objetivo', 'barra de progreso', 'cuanto quiero ahorrar'],
-      r: 'En "Mis Cobros y Alcancía" hay una barra de Meta de Ahorro. Toca "6 Meses" o "12 Meses", o escribe tu propio monto.', tab: 'tracker' },
-    { kw: ['alcancia', 'ahorro real', 'cuanto llevo', 'saldo', 'acumulado'],
-      r: 'Tu alcancía muestra lo que has ahorrado de verdad: se suma cada vez que registras una semana. La ves en la tarjeta verde de arriba y en "Mis Cobros y Alcancía".', tab: 'tracker' },
-    { kw: ['ahorrar', 'ahorro neto', 'tasa de ahorro', 'cuanto ahorro', 'cuanto me queda', 'me sobra'],
-      r: 'El ahorro mensual es tu ingreso de 4 semanas menos tus gastos semanales (x4) y tus pagos mensuales. Lo ves en la tarjeta verde de "Resumen y Sobres".', tab: 'dashboard' },
-    { kw: ['proyeccion', '12 meses', 'grafico', 'grafica', 'un ano', 'en un ano'],
-      r: 'La pestaña "Proyección 12 Meses" muestra cuánto tendrías ahorrado en un año: una línea con ahorro normal y otra sumando los meses que traen 5 cobros.', tab: 'charts' },
-    { kw: ['historial', 'eliminar registro', 'eliminar un registro', 'elimino un registro', 'borrar registro', 'borro un registro', 'quito un registro', 'quitar un registro', 'me equivoque', 'deshacer', 'error al registrar', 'quitar registro'],
-      r: 'En "Mis Cobros y Alcancía", baja al historial y toca el bote de basura del registro que quieres quitar: tus saldos se ajustan solos.', tab: 'tracker' },
-    { kw: ['reiniciar', 'restaurar', 'borrar todo', 'empezar de cero', 'resetear', 'volver a empezar'],
-      r: 'Arriba a la derecha toca el botón de la flecha circular y confirma. Vuelve a los valores de ejemplo y borra tu historial en este dispositivo.' },
-    { kw: ['privacidad', 'datos', 'seguro', 'guardan', 'guarda', 'quien ve', 'informacion', 'espiar', 'privado', 'confianza'],
-      r: 'Lo que escribes se guarda solo en el navegador de este dispositivo. La página no pide cuenta y no envía tus números a ningún servidor.' },
-    { kw: ['otro telefono', 'otro celular', 'computadora', 'laptop', 'sincronizar', 'perdi', 'se borro', 'cambiar de telefono', 'otro dispositivo'],
-      r: 'Los datos viven en el navegador de cada dispositivo y no se sincronizan. Si usas otro teléfono o borras los datos del navegador, empiezas de cero.' },
-    { kw: ['deuda', 'prestamo', 'tarjeta', 'credito', 'debito', 'debo', 'cuota', 'financiamiento', 'visa', 'mastercard'],
-      r: 'En "Deudas y Tarjetas" puedes agregar tus tarjetas de crédito y débito y tus préstamos. En cada crédito o préstamo anotas lo que debes y tu pago mensual, y con "Compra" y "Pago" vas actualizando el saldo. Arriba ves cuánto te queda de ahorro después de pagar tus deudas.', tab: 'debts' },
-    { kw: ['modo oscuro', 'oscuro', 'modo noche', 'tema', 'luna'],
-      r: 'El botón de la luna, arriba a la derecha, cambia entre modo claro y modo oscuro.' },
-    { kw: ['instalar', 'app', 'pantalla de inicio', 'icono', 'acceso directo', 'sin internet', 'offline', 'sin conexion', 'sin senal'],
-      r: 'En el celular, abre el menú de compartir de tu navegador y toca "Añadir a pantalla de inicio". Así queda como una app. Después de abrir la página una vez con internet, también abre sin conexión.', tab: 'tools' },
-    { kw: ['copia de seguridad', 'respaldo', 'backup', 'guardar mis datos', 'exportar', 'restaurar copia', 'cambiar de celular', 'no perder'],
-      r: 'En "Más herramientas" → "Copia de seguridad" puedes descargar o copiar tus datos y volver a cargarlos cuando quieras, por ejemplo si cambias de teléfono. Guarda el archivo en un lugar privado.', tab: 'tools' },
-    { kw: ['recordatorio', 'vence', 'vencimiento', 'fecha de pago', 'dia de pago', 'proximo pago', 'proximos pagos', 'se me pasa', 'avisar'],
-      r: 'Ponle a cada tarjeta y préstamo su "Día de pago" en Deudas y Tarjetas, y a tus cuentas del mes en "Más herramientas". La página te avisa arriba cuando algo vence pronto o ya venció.', tab: 'tools' },
-    { kw: ['metas', 'meta con nombre', 'varias metas', 'viaje', 'emergencia', 'aportar'],
-      r: 'En "Más herramientas" → "Mis metas" puedes crear metas con nombre, aportar o retirar dinero y ver tu avance en cada una.', tab: 'tools' },
-    { kw: ['whatsapp', 'compartir', 'enviar resumen', 'mandar resumen', 'mandarle'],
-      r: 'En "Más herramientas" → "Compartir resumen" eliges qué incluir, revisas el mensaje y lo envías por WhatsApp. Solo se manda lo que ves en el cuadro y cuando tú tocas el botón.', tab: 'tools' }
+    { id: 'pestanas', kw: ['pestana', 'secciones', 'apartados', 'que hay en', 'donde esta', 'donde encuentro', 'donde veo', 'menu', 'que puedo hacer', 'que hace la pagina', 'funciones', 'que tiene la pagina'],
+      r: 'Estas son las pestañas de arriba:\n• Resumen y Sobres: cómo repartir tu cobro y tu ahorro del mes.\n• Mis Cobros y Alcancía: registrar cobros, pagar cuentas y ver tu meta.\n• Editar Gastos: tu ingreso y tus gastos.\n• Proyección 12 Meses: cuánto ahorrarás en un año.\n• Deudas y Tarjetas: tarjetas, préstamos y cuánto te queda después de pagar.\n• Más herramientas: próximos pagos, metas con nombre, WhatsApp, copia de seguridad e instalar la app.',
+      tabs: ['dashboard', 'tracker', 'config', 'charts', 'debts', 'tools'] },
+
+    { id: 'cobro', kw: ['registrar', 'registro', 'cobro', 'cobrar', 'cobre', 'semana normal', 'me pagaron', 'ya cobre'],
+      r: 'Para registrar tu cobro:\n1. Entra a "Mis Cobros y Alcancía".\n2. Marca los 3 sobres a medida que separes tu dinero.\n3. Toca "Registrar Semana Normal".\n\nEl ahorro se suma a tu alcancía y queda guardado en el historial.', tabs: ['tracker'] },
+    { id: 'semana5', kw: ['semana 5', 'quinta semana', '5 semanas', 'cinco semanas', 'semana extra', '5 cobros', 'mes con 5'],
+      r: 'Cuando un mes trae 5 cobros, en el quinto no apartes el sobre mensual: separa solo tus gastos de la semana y manda lo que sobra a tu ahorro.\n\nEn "Mis Cobros y Alcancía" usa el botón "Registrar Semana 5 Extra" una sola vez ese mes.', tabs: ['tracker'] },
+    { id: 'sobres', kw: ['sobre', 'sobres', 'dividir', 'repartir', 'distribuir', 'que hago con mi cobro', 'en que gasto'],
+      r: 'Cada semana divides tu cobro en 3 sobres:\n1. Gastos de la semana: lo que usas en efectivo.\n2. Pagos mensuales: se va juntando para las cuentas del mes (no se toca).\n3. Ahorro fijo: se aparta apenas cobras.', tabs: ['dashboard'] },
+    { id: 'cuentasmes', kw: ['pagar una cuenta', 'pagar las cuentas', 'pagar cuentas', 'cuentas del mes', 'cuenta del mes', 'nuevo mes', 'mes nuevo', 'desmarcar', 'pagado', 'pago la renta', 'pagar la renta', 'pago el internet', 'pagar el internet', 'pagar la luz', 'pago la luz', 'factura'],
+      r: 'En "Mis Cobros y Alcancía", baja a "Pagar Cuentas del Mes" y toca cada cuenta cuando la pagues: se descuenta de tu sobre mensual.\n\nAl empezar un mes nuevo, toca "Iniciar nuevo mes" para desmarcarlas todas.', tabs: ['tracker'] },
+    { id: 'editar', kw: ['editar', 'gasto', 'agregar un', 'anadir', 'quitar', 'eliminar', 'borrar un', 'nuevo gasto', 'cambiar nombre'],
+      r: 'En "Editar Gastos" puedes cambiar el nombre y el monto de cada gasto, quitarlo con el bote de basura, o escribir uno nuevo abajo y tocar "+ Agregar". Hay gastos semanales y gastos mensuales, y todo se recalcula solo.', tabs: ['config'] },
+    { id: 'ingreso', kw: ['ingreso', 'sueldo', 'salario', 'cobro semanal', 'cuanto cobro', 'aumento', 'cambiar mi cobro', 'cambio mi cobro', 'cambiar el cobro', 'cambio el cobro', 'mi cobro es', 'cambiar mi sueldo'],
+      r: 'En "Editar Gastos", arriba, escribe tu ingreso semanal. Todo se recalcula solo.', tabs: ['config'] },
+    { id: 'alcancia', kw: ['alcancia', 'ahorro real', 'cuanto llevo ahorrado', 'saldo', 'acumulado'],
+      r: 'Tu alcancía muestra lo que has ahorrado de verdad: se suma cada vez que registras una semana. La ves en la tarjeta verde de arriba y en "Mis Cobros y Alcancía".', tabs: ['tracker'] },
+    { id: 'ahorro', kw: ['ahorrar', 'ahorro neto', 'tasa de ahorro', 'cuanto ahorro', 'cuanto me queda', 'me sobra'],
+      r: 'El ahorro mensual es tu ingreso de 4 semanas menos tus gastos semanales (x4) y tus pagos mensuales. Lo ves en la tarjeta verde de "Resumen y Sobres".', tabs: ['dashboard'] },
+    { id: 'proyeccion', kw: ['proyeccion', '12 meses', 'grafico', 'grafica', 'un ano', 'en un ano'],
+      r: 'La pestaña "Proyección 12 Meses" muestra cuánto tendrías ahorrado en un año: una línea con ahorro normal y otra sumando los meses que traen 5 cobros.', tabs: ['charts'] },
+    { id: 'historial', kw: ['historial', 'eliminar registro', 'eliminar un registro', 'elimino un registro', 'borrar registro', 'borro un registro', 'quito un registro', 'quitar un registro', 'me equivoque', 'deshacer', 'error al registrar', 'quitar registro'],
+      r: 'En "Mis Cobros y Alcancía", baja al historial y toca el bote de basura del registro que quieres quitar: tus saldos se ajustan solos.', tabs: ['tracker'] },
+
+    { id: 'deudas', kw: ['deuda', 'total que debo', 'cuanto debo', 'mis deudas', 'debo', 'despues de deudas', 'me queda despues', 'borrar todo de esta pestana', 'deudas y tarjetas'],
+      r: 'En "Deudas y Tarjetas" ves arriba cuánto debes en total, cuánto pagas de deudas al mes y cuánto te queda de ahorro después de pagarlas. Debajo puedes agregar tarjetas y préstamos. Ese cálculo es aparte: no cambia tu plan principal.', tabs: ['debts'] },
+    { id: 'credito', kw: ['tarjeta', 'tarjeta de credito', 'credito', 'visa', 'mastercard', 'limite', 'agregar tarjeta', 'anotar tarjeta', 'anoto una tarjeta', 'pagar la tarjeta', 'pago de la tarjeta', 'compra con tarjeta', 'uso de la tarjeta', 'cuanto uso'],
+      r: 'Para una tarjeta de crédito, en "Deudas y Tarjetas":\n1. Elige "Tarjeta de crédito", escribe el nombre, tu límite, lo que debes y tu pago mensual, y toca "+ Agregar tarjeta".\n2. Cuando compres con ella, escribe el monto y toca "Compra": sube lo que debes.\n3. Cuando pagues, escribe el monto y toca "Pago": baja lo que debes.\n\nTe muestra qué porcentaje de tu límite usas y en cuánto tiempo terminarías de pagar.', tabs: ['debts'] },
+    { id: 'debito', kw: ['debito', 'tarjeta de debito', 'gasto con debito', 'gastado', 'gaste con la tarjeta', 'con mi debito'],
+      r: 'Para una tarjeta de débito, en "Deudas y Tarjetas" elige "Tarjeta de débito" y agrégala. Cada vez que compres con ella, escribe el monto y toca "Registrar compra": te muestra cuánto has gastado este mes. Al empezar el mes toca "Iniciar nuevo mes" para ponerla en cero.', tabs: ['debts'] },
+    { id: 'prestamo', kw: ['prestamo', 'cuota', 'financiamiento', 'me falta pagar', 'interes', 'prestamista', 'agregar prestamo', 'anotar un prestamo', 'pago de un prestamo'],
+      r: 'Para un préstamo, en "Deudas y Tarjetas":\n1. Baja a "Préstamos que debo", escribe el nombre, cuánto te falta por pagar y tu cuota mensual (el interés es opcional) y toca "+ Agregar préstamo".\n2. Cada vez que pagues, escribe el monto y toca "Registrar pago".\n\nTe estima en cuánto tiempo terminas de pagar. Es aproximado: no incluye cargos del banco.', tabs: ['debts'] },
+    { id: 'vencimientos', kw: ['dia de pago', 'fecha de pago', 'vence', 'vence el', 'vence la', 'vence mi', 'vencimiento', 'vencimientos', 'vencio', 'recordatorio', 'recordar', 'avisa', 'aviso de pagos', 'pendientes', 'pagos pendientes', 'pagos por atender', 'se me pasa', 'proximo pago', 'proximos pagos', 'pagado este mes'],
+      r: 'Para que la página te avise de los pagos:\n• A cada tarjeta y préstamo ponle su "Día de pago" (en Deudas y Tarjetas).\n• A tus cuentas del mes ponles su día en "Más herramientas".\n\nArriba de la página sale un aviso cuando algo vence pronto o ya venció, y "Próximos pagos" los ordena. Al registrar un pago, queda como "Pagado este mes".', tabs: ['debts', 'tools'] },
+
+    { id: 'metas', kw: ['meta', 'metas', 'objetivo', 'barra de progreso', 'cuanto quiero ahorrar', 'meta con nombre', 'viaje', 'emergencia', 'aportar', 'crear una meta', 'varias metas'],
+      r: 'Hay dos tipos de metas:\n• Meta de Ahorro: una barra en "Mis Cobros y Alcancía". Toca "6 Meses" o "12 Meses", o escribe tu propio monto.\n• Mis metas: en "Más herramientas" creas metas con nombre (viaje, emergencias…), aportas o retiras dinero y ves el avance de cada una.', tabs: ['tracker', 'tools'] },
+    { id: 'compartir', kw: ['whatsapp', 'compartir', 'enviar resumen', 'mandar resumen', 'mandarle', 'enviarle', 'enviar mi ahorro', 'mandar mi ahorro'],
+      r: 'En "Más herramientas" → "Compartir resumen" marcas qué quieres incluir, revisas el mensaje (puedes editarlo) y tocas "Enviar por WhatsApp". Solo se manda lo que ves en el cuadro y cuando tú tocas el botón.', tabs: ['tools'] },
+    { id: 'copia', kw: ['copia de seguridad', 'respaldo', 'backup', 'guardar mis datos', 'exportar', 'restaurar copia', 'restauro', 'restauro mis datos', 'restaurar mis datos', 'pasar mis datos', 'pasar los datos', 'recuperar mis datos', 'cambiar de celular', 'cambiar de telefono', 'no perder', 'descargar copia', 'importar'],
+      r: 'En "Más herramientas" → "Copia de seguridad":\n• "Descargar copia" guarda un archivo con tus datos; "Copiar texto" te da lo mismo para pegarlo donde quieras.\n• Para recuperarlos (por ejemplo en un teléfono nuevo), carga el archivo o pega el texto y toca "Restaurar copia". Te pide confirmar porque reemplaza lo que hay.\n\nGuarda esa copia en un lugar privado: trae tus números.', tabs: ['tools'] },
+    { id: 'instalar', kw: ['instal', 'app', 'pantalla de inicio', 'icono', 'acceso directo'],
+      r: 'Para tenerla como app:\n• iPhone: en Safari toca el botón de compartir y luego "Añadir a pantalla de inicio".\n• Android: menú ⋮ del navegador y "Instalar app".\n\nTambién la ves en "Más herramientas" → "Instalar como app".', tabs: ['tools'] },
+    { id: 'offline', kw: ['sin internet', 'offline', 'sin conexion', 'sin senal', 'sin datos moviles', 'no tengo internet', 'sin wifi'],
+      r: 'La página puede abrir sin internet, pero solo después de abrirla una vez con conexión y recargarla. En "Más herramientas" → "Instalar como app" ves si ya está activado. Los datos que anotes se guardan en tu dispositivo aunque no tengas conexión.', tabs: ['tools'] },
+
+    { id: 'reiniciar', kw: ['reiniciar', 'restaurar', 'borrar todo', 'empezar de cero', 'resetear', 'volver a empezar'],
+      r: 'Arriba a la derecha toca el botón de la flecha circular y confirma. Vuelve a los valores de ejemplo y borra tu historial en este dispositivo. Ojo: no borra lo de "Deudas y Tarjetas" ni "Más herramientas"; eso se borra por separado.' },
+    { id: 'privacidad', kw: ['privacidad', 'datos', 'seguro', 'guardan', 'guarda', 'quien ve', 'informacion', 'espiar', 'privado', 'confianza'],
+      r: 'Lo que escribes se guarda solo en el navegador de este dispositivo. La página no pide cuenta y no envía tus números a ningún servidor. Solo sale algo cuando tú compartes el resumen por WhatsApp o descargas una copia.' },
+    { id: 'dispositivos', kw: ['otro telefono', 'otro celular', 'computadora', 'laptop', 'sincronizar', 'perdi', 'se borro', 'otro dispositivo', 'otra tablet'],
+      r: 'Los datos viven en el navegador de cada dispositivo y no se sincronizan. Si usas otro teléfono o borras los datos del navegador, empiezas de cero. Para pasarlos, usa la "Copia de seguridad" en "Más herramientas".', tabs: ['tools'] },
+    { id: 'oscuro', kw: ['modo oscuro', 'oscuro', 'modo noche', 'tema', 'luna'],
+      r: 'El botón de la luna (o el sol), arriba a la derecha, cambia entre modo claro y modo oscuro.' },
+    { id: 'gratis', kw: ['gratis', 'cuesta', 'precio', 'cobran', 'costo', 'tiene costo', 'hay que pagar'],
+      r: 'Usar la página no cuesta nada y no te pide cuenta ni tarjeta.' },
+    { id: 'problemas', kw: ['no funciona', 'no me funciona', 'funciona mal', 'no me abre', 'no me carga', 'no me deja', 'no puedo', 'no sirve', 'no aparece', 'no me sale', 'no veo', 'no carga', 'error', 'problema', 'se ve mal', 'se cayo', 'no abre', 'no se mueve', 'no guarda', 'se trabo'],
+      r: 'Prueba esto, en orden:\n1. Cierra la pestaña del navegador y ábrela de nuevo.\n2. Ábrela en una ventana privada.\n3. Revisa tu conexión: la primera vez necesita internet para cargar los colores y los íconos.\n\nSi lo que no ves es una función nueva, puede que tu navegador tenga guardada la versión anterior: agrega ?v=2 al final del link.' }
   ];
 
-  var FALLBACK = 'No tengo una respuesta para eso. Puedo ayudarte con: registrar un cobro, pagar cuentas, editar gastos, la semana 5, la meta de ahorro o el manual.';
+  var FALLBACK = 'No tengo una respuesta para eso. Prueba con una de estas:';
+  var SUGERENCIAS = ['¿Qué hay en cada pestaña?', '¿Cómo anoto una tarjeta o préstamo?', '¿Cómo me avisa de los pagos?', '¿Cómo creo una meta?', '¿Cómo guardo una copia de seguridad?', '¿Cómo instalo la app?'];
 
   function responder(q) {
     var t = norm(q), best = null, bestScore = 0;
@@ -2302,21 +2322,33 @@ window.PA = (function () {
     b.className = 'max-w-[88%] rounded-2xl px-3 py-2 text-xs sm:text-sm leading-relaxed whitespace-pre-line ' +
       (quien === 'user' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100');
     b.textContent = texto;
-    if (faq && (faq.tab || faq.action)) {
+    var pestanas = faq ? (faq.tabs || (faq.tab ? [faq.tab] : [])) : [];
+    if (faq && faq.action === 'manual') {
+      var am = document.createElement('button');
+      am.className = 'mt-2 block w-full text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 underline';
+      am.textContent = 'Abrir manual';
+      am.addEventListener('click', function () {
+        cerrar();
+        var m = document.querySelector('button[aria-label="Ver instrucciones"]');
+        if (m) m.click();
+      });
+      b.appendChild(am);
+    }
+    pestanas.forEach(function (t) {
       var a = document.createElement('button');
       a.className = 'mt-2 block w-full text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 underline';
-      if (faq.action === 'manual') {
-        a.textContent = 'Abrir manual';
-        a.addEventListener('click', function () {
-          cerrar();
-          var m = document.querySelector('button[aria-label="Ver instrucciones"]');
-          if (m) m.click();
-        });
-      } else {
-        a.textContent = TABS[faq.tab];
-        a.addEventListener('click', function () { switchTab(faq.tab); cerrar(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-      }
+      a.textContent = TABS[t];
+      a.addEventListener('click', function () { switchTab(t); cerrar(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
       b.appendChild(a);
+    });
+    if (faq && faq.chips) {
+      faq.chips.forEach(function (q) {
+        var c = document.createElement('button');
+        c.className = 'mt-2 block w-full text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 underline';
+        c.textContent = q;
+        c.addEventListener('click', function () { enviar(q); });
+        b.appendChild(c);
+      });
     }
     fila.appendChild(b);
     msgs.appendChild(fila);
@@ -2329,10 +2361,10 @@ window.PA = (function () {
     addMsg(texto, 'user');
     input.value = '';
     var f = responder(texto);
-    setTimeout(function () { if (f) addMsg(f.r, 'bot', f); else addMsg(FALLBACK, 'bot'); }, 250);
+    setTimeout(function () { if (f) addMsg(f.r, 'bot', f); else addMsg(FALLBACK, 'bot', { chips: SUGERENCIAS }); }, 250);
   }
 
-  ['¿Cómo registro mi cobro?', '¿Qué son los 3 sobres?', '¿Cómo edito mis gastos?', '¿Se guardan mis datos?'].forEach(function (t) {
+  ['¿Cómo registro mi cobro?', '¿Qué hay en cada pestaña?', '¿Cómo anoto una tarjeta o préstamo?', '¿Cómo me avisa de los pagos?', '¿Cómo guardo una copia de seguridad?', '¿Se guardan mis datos?'].forEach(function (t) {
     var c = document.createElement('button');
     c.className = 'px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-[11px] font-semibold transition';
     c.textContent = t;
@@ -2346,7 +2378,7 @@ window.PA = (function () {
     colocarPanel();
     if (!saludado) {
       saludado = true;
-      addMsg('¡Hola! Soy el asistente de ayuda de esta página. Pregúntame cómo usarla o toca una de las preguntas de abajo.\n\nOjo: respondo con instrucciones preparadas, no soy una IA que entienda cualquier tema.', 'bot');
+      addMsg('¡Hola! Soy el asistente de ayuda de esta página. Pregúntame cómo usar cualquier parte: cobros, gastos, tarjetas, préstamos, fechas de pago, metas, copia de seguridad… o toca una pregunta de abajo.\n\nOjo: respondo con instrucciones preparadas, no soy una IA que entienda cualquier tema.', 'bot');
     }
   }
   function cerrar() { abierto = false; panel.classList.add('hidden'); }
